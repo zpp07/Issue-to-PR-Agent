@@ -125,13 +125,14 @@ def _has_candidate_patch(workspace: Path, base_commit: str) -> bool:
 
 class IssueToPRService:
     def __init__(self, workflow: IssueToPRWorkflow, client, model: str | None = None, sandbox=None,
-                 *, trusted_local: bool = False, verification_profile=None):
+                 *, trusted_local: bool = False, verification_profile=None, trace=None):
         self.workflow = workflow
         self.client = client
         self.model = resolve_model(model)
         self.sandbox = sandbox
         self.trusted_local = trusted_local
         self.verification_profile = verification_profile
+        self.trace = trace
 
     def _budget(self, task_id):
         usage = Usage()
@@ -191,7 +192,7 @@ class IssueToPRService:
                 "说明不确定性，不要继续检索或编造。"
             ),
             final_step_tool_names={"plan_finish"}, terminal_tool_reserve=2,
-            run_state=planner_state, **self._budget(task_id),
+            run_state=planner_state, on_event=self._trace_for("planner"), **self._budget(task_id),
         )
         exit_reason = str(planner_state.get("exit_reason", "unknown"))
         steps_used = planner_state.get("budget_state", {}).get("steps_used", 0)
@@ -306,6 +307,8 @@ class IssueToPRService:
 
         def persist(record: dict[str, Any]) -> None:
             nonlocal emitted, truncated
+            if self.trace is not None:
+                self.trace(record)
             if emitted >= MAX_PROGRESS_EVENTS_PER_TASK:
                 if not truncated:
                     self.workflow.store.event(task_id, "agent_trace_truncated", {
@@ -319,6 +322,11 @@ class IssueToPRService:
             emitted += 1
 
         return persist
+
+    def _trace_for(self, phase):
+        if self.trace is None:
+            return None
+        return lambda record: self.trace({**record, "phase": phase})
 
     def _task_with_memory(self, task_id: str, task: str) -> str:
         memory = self.workflow.memory.render_context(task_id)

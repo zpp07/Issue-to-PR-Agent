@@ -428,7 +428,8 @@ def make_executor(workdir, policy=None, approval_callback=None, command_runner=N
             if code_search is None:
                 return "代码检索未启用"
             from core.search import format_hits
-            return format_hits(code_search.search(args["query"], args.get("top_k", 5)))
+            hits = code_search.search(args["query"], args.get("top_k", 5))
+            return ToolResult(format_hits(hits), "ok", {"retrieved_paths": [hit.chunk.path for hit in hits]})
         elif name == "read_file":
             p, inside = check_inside(args["path"])
             if not inside:
