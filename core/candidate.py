@@ -8,12 +8,12 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 
-def git_run(repo, args, *, check=True, env=None):
+def git_run(repo, args, *, check=True, env=None, timeout=30):
     settings = dict(os.environ if env is None else env)
     settings.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
     return subprocess.run(
         ["git", "-C", str(repo), *args], check=check, capture_output=True,
-        text=True, encoding="utf-8", errors="replace", timeout=30, env=settings,
+        text=True, encoding="utf-8", errors="replace", timeout=timeout, env=settings,
     )
 
 

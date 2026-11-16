@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict
+from contextlib import closing
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import sqlite3
 import subprocess
+from tempfile import TemporaryDirectory
 from time import monotonic
 
 from benchmark.p0_meter import (
@@ -19,12 +22,15 @@ from core.audit import TaskStore
 from core.candidate import candidate, git_run, plan_paths
 from core.client import make_client
 from core.sandbox import DockerLimits, DockerSandbox, DockerUnavailable
+from core.verification import verify_public
 from core.workflow import IssueToPRWorkflow
 from issue_to_pr import IssueToPRService, PlanningUnavailable
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "deepseek-flash"
 LIMITS = DockerLimits(cpus=2.0, memory="2g", pids=256, timeout=300)
+DOCKER_PROBE_TIMEOUT = 30
+PUBLIC_TEST_TIMEOUT = 180
 PUBLIC_FIELDS = {"instance_id", "repo", "base_commit", "issue", "snapshot_sha256", "image_id"}
 IDENTITY = re.compile(r"[\w.-]+__[\w.-]+-\d+", re.ASCII)
 
@@ -57,7 +63,7 @@ def verify_image(image, sandbox):
     try:
         return subprocess.run(
             [sandbox.docker_binary, "image", "inspect", "--format", "{{.Id}}", image],
-            capture_output=True, text=True, timeout=15, check=True,
+            capture_output=True, text=True, timeout=DOCKER_PROBE_TIMEOUT, check=True,
         ).stdout.strip()
     except subprocess.SubprocessError as exc:
         raise DockerUnavailable(f"Required local image missing: {image}") from exc
@@ -69,9 +75,56 @@ def make_base(snapshot, destination):
     git_run(destination, ["init", "--template="])
     git_run(destination, ["config", "core.autocrlf", "false"])
     git_run(destination, ["config", "core.hooksPath", ".git/hooks"])
-    git_run(destination, ["add", "--force", "--all", "--", "."])
+    git_run(destination, ["add", "--force", "--all", "--", "."], timeout=120)
     git_run(destination, ["-c", "user.name=Benchmark", "-c", "user.email=benchmark@invalid",
-                          "-c", "commit.gpgsign=false", "commit", "-m", "Frozen public snapshot"])
+                          "-c", "commit.gpgsign=false", "commit", "-m", "Frozen public snapshot"], timeout=120)
+
+
+def isolated_git():
+    # Repository attributes must not select developer-specific Git filters or hooks.
+    for key in list(os.environ):
+        if key.startswith("GIT_"):
+            del os.environ[key]
+    os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
+    os.environ["GIT_CONFIG_GLOBAL"] = os.devnull
+
+
+def preflight(bundle, output, rows, digest, *, diagnostic=False):
+    """Validate the product's public baseline without a model or private data."""
+    evidence = []
+    for row in rows:
+        instance = row["instance_id"]
+        check = {"instance_id": instance, "protocol": digest, "ready": False}
+        try:
+            with TemporaryDirectory(dir=output, prefix="preflight-") as name:
+                scratch = Path(name)
+                sandbox = DockerSandbox(row["image_id"], limits=LIMITS, probe_timeout=DOCKER_PROBE_TIMEOUT)
+                if verify_image(row["image_id"], sandbox) != row["image_id"]:
+                    raise BatchStopped("Docker image identity drift")
+                snapshot = bundle / "snapshots" / instance
+                make_base(snapshot, scratch / "base")
+                store = TaskStore(scratch / "tasks.sqlite3")
+                workflow = IssueToPRWorkflow(store, scratch / "worktrees", checkout_timeout=120)
+                context = workflow.create_task(scratch / "base", row["issue"])
+                if snapshot_digest(context.workspace, worktree=True) != row["snapshot_sha256"]:
+                    raise ValueError("Worktree bytes differ from frozen archive")
+                probe = sandbox.run(context.workspace, ["python", "--version"], read_only_workspace=True)
+                if probe.exit_code != 0:
+                    raise DockerUnavailable(f"Sandbox Python probe failed: {probe.output}")
+                patch = candidate(context.workspace, context.base_commit)
+                code, report, verification = verify_public(
+                    context.workspace, [], sandbox, base_commit=context.base_commit, expected_tree=patch.tree,
+                    timeout=PUBLIC_TEST_TIMEOUT,
+                )
+                intact = verification.get("snapshot_unchanged") is True
+                check.update(ready=intact and (code == 0 or diagnostic), public_tests_passed=code == 0,
+                             exit_code=code, report=report, verification=verification)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+            check["error"] = f"{type(exc).__name__}: {exc}"
+        evidence.append(check)
+        write_json(output / "preflight.json", evidence)
+        print(json.dumps({key: check[key] for key in ("instance_id", "ready")}), flush=True)
+    return all(check["ready"] for check in evidence)
 
 
 def planned_target(plan, workspace, policy):
@@ -93,7 +146,7 @@ def run_product(row, snapshot, directory, ledger, client, sandbox, protocol):
     instance = row["instance_id"]
     directory.mkdir(parents=True)
     store = TaskStore(directory / "task.sqlite3")
-    workflow = IssueToPRWorkflow(store, directory / "worktrees")
+    workflow = IssueToPRWorkflow(store, directory / "worktrees", checkout_timeout=120)
     metered = MeteredClient(client, ledger, instance)
     context = None
     target = None
@@ -112,7 +165,8 @@ def run_product(row, snapshot, directory, ledger, client, sandbox, protocol):
             trace.write(json.dumps(event, ensure_ascii=False) + "\n")
             trace.flush()
 
-        service = IssueToPRService(workflow, metered, model=MODEL, sandbox=sandbox, trace=record)
+        service = IssueToPRService(workflow, metered, model=MODEL, sandbox=sandbox, trace=record,
+                                   public_verification_timeout=PUBLIC_TEST_TIMEOUT)
         try:
             base = directory / "base"
             make_base(snapshot, base)
@@ -217,10 +271,27 @@ def protocol(bundle):
     return {
         "arm": "A", "model": MODEL, "pricing": PRICES, "limits": asdict(LIMITS),
         "run_token_limit": RUN_LIMIT, "global_token_limit": GLOBAL_LIMIT,
+        "docker_probe_timeout": DOCKER_PROBE_TIMEOUT, "public_test_timeout": PUBLIC_TEST_TIMEOUT,
         "max_calibration_runs": MAX_RUNS, "public_manifest": file_sha256(bundle / "tasks.json"),
         "code": {path: file_sha256(ROOT / path) for path in files},
         "head": git_run(ROOT, ["rev-parse", "HEAD"]).stdout.strip(),
     }
+
+
+def historical_usage(path):
+    """Carry earlier settled usage into a new protocol without merging scores."""
+    checksum = file_sha256(path)
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("BEGIN")
+        if (db.execute("SELECT 1 FROM runs WHERE result IS NULL").fetchone()
+                or db.execute("SELECT 1 FROM calls WHERE tokens IS NULL").fetchone()):
+            raise BatchStopped("Previous ledger has unresolved runs or charges")
+        tokens = db.execute("SELECT coalesce(sum(tokens), 0) FROM calls").fetchone()[0]
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name='prior_budget'").fetchone():
+            tokens += db.execute("SELECT coalesce(sum(tokens), 0) FROM prior_budget").fetchone()[0]
+    if checksum != file_sha256(path):
+        raise BatchStopped("Previous ledger changed while reading")
+    return {"ledger_sha256": checksum, "tokens": tokens}
 
 
 def main():
@@ -229,14 +300,21 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--limit", type=int, default=3)
     parser.add_argument("--live", action="store_true", help="Permit metered DeepSeek API requests")
+    parser.add_argument("--preflight", action="store_true", help="Verify Git, Docker, and native public tests without a model")
+    parser.add_argument("--diagnostic", action="store_true",
+                        help="Permit public test failure in calibration after Git, Docker and integrity probes")
+    parser.add_argument("--prior-ledger", type=Path, help="Carry the preceding protocol's recorded charges into the batch cap")
     parser.add_argument("--summarize", action="store_true", help="Recompute usage from saved call ledger")
     args = parser.parse_args()
     if args.summarize:
         path = args.output / "batch.sqlite3"
         if not path.is_file():
             parser.error("No saved batch ledger")
-        calls = Ledger(path).calls()
-        print(json.dumps({"batch": summarize_calls(calls), "by_stage": {
+        ledger = Ledger(path)
+        calls = ledger.calls()
+        summary = summarize_calls(calls)
+        print(json.dumps({"batch": summary, "prior_tokens": ledger.prior_tokens(),
+                          "campaign_known_tokens": summary["known_tokens"] + ledger.prior_tokens(), "by_stage": {
             stage: summarize_calls(row for row in calls if row["stage"] == stage)
             for stage in ("planner", "coder", "reviewer")}}, indent=2))
         return
@@ -247,15 +325,26 @@ def main():
         parser.error("public bundle and output directory must be disjoint")
     rows = load_public(bundle)
     definition = protocol(bundle)
+    definition["preflight_policy"] = "diagnostic" if args.diagnostic else "strict"
+    prior = historical_usage(args.prior_ledger) if args.prior_ledger else None
+    if prior is not None:
+        definition["prior_usage"] = prior
     digest = canonical_hash(definition)
-    if not args.live:
+    if not args.live and not args.preflight:
         print(json.dumps({"tasks": len(rows), "protocol": digest, "model_requests": 0}))
         return
     output.mkdir(parents=True, exist_ok=True)
+    isolated_git()
+    if not preflight(bundle, output, rows[:args.limit], digest, diagnostic=args.diagnostic):
+        raise BatchStopped("Public verification preflight failed. Inspect preflight.json.")
+    if not args.live:
+        return
     ledger = Ledger(output / "batch.sqlite3")
+    if prior is not None:
+        ledger.reserve_prior_usage(prior["ledger_sha256"], prior["tokens"])
     # Check all selected images before the first paid call.
     for row in rows[:args.limit]:
-        sandbox = DockerSandbox(row["image_id"], limits=LIMITS)
+        sandbox = DockerSandbox(row["image_id"], limits=LIMITS, probe_timeout=DOCKER_PROBE_TIMEOUT)
         if verify_image(row["image_id"], sandbox) != row["image_id"]:
             raise BatchStopped("Docker image identity drift")
     provider = make_client(max_retries=0)
@@ -263,12 +352,7 @@ def main():
         if os.environ.get(key, "").strip():
             raise BatchStopped(f"Clear {key} for the frozen P0 protocol")
     os.environ["AGENT_TASK_MAX_TOKENS"] = str(RUN_LIMIT)
-    # Repository attributes must not select developer-specific Git filters or hooks.
-    for key in list(os.environ):
-        if key.startswith("GIT_"):
-            del os.environ[key]
-    os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
-    os.environ["GIT_CONFIG_GLOBAL"] = os.devnull
+    isolated_git()
     write_json(output / f"protocol-{digest}.json", definition)
     environment_failures = 0
     for row in rows[:args.limit]:
@@ -276,7 +360,7 @@ def main():
         previous = ledger.claim(instance, digest)
         result = previous or run_product(
             row, bundle / "snapshots" / instance, output / instance, ledger, provider,
-            DockerSandbox(row["image_id"], limits=LIMITS), digest,
+            DockerSandbox(row["image_id"], limits=LIMITS, probe_timeout=DOCKER_PROBE_TIMEOUT), digest,
         )
         if previous is None:
             ledger.finish(instance, result)

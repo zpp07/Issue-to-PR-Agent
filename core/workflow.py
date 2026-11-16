@@ -45,9 +45,10 @@ class IssueToPRWorkflow:
     diff and an exact publication request receive separate approvals.
     """
 
-    def __init__(self, store: TaskStore, workspace_root: str | Path):
+    def __init__(self, store: TaskStore, workspace_root: str | Path, *, checkout_timeout: int = 30):
         self.store = store
         self.workspace_root = Path(workspace_root).resolve()
+        self.checkout_timeout = checkout_timeout
         self.workspace_root.mkdir(parents=True, exist_ok=True)
         self.policy = CommandPolicy()
         self.memory = TaskMemory(store)
@@ -75,7 +76,7 @@ class IssueToPRWorkflow:
             subprocess.run(["git", "-c", "core.longpaths=true", "-C", str(repo),
                             "worktree", "add", "--detach", str(workspace), base_commit],
                             check=True, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                            timeout=30)
+                            timeout=self.checkout_timeout)
         except subprocess.CalledProcessError as exc:
             # The default exception hides Git's captured stderr, leaving the UI
             # with only "exit status 128" and no actionable diagnosis.

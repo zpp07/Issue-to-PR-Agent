@@ -40,10 +40,12 @@ class DockerLimits:
 
 class DockerSandbox:
     def __init__(self, image: str = "issue-to-pr-runner:phase3",
-                 docker_binary: str = "docker", limits: DockerLimits | None = None):
+                 docker_binary: str = "docker", limits: DockerLimits | None = None,
+                 *, probe_timeout: int = 10):
         self.image = image
         self.docker_binary = self._resolve_docker_binary(docker_binary)
         self.limits = limits or DockerLimits()
+        self.probe_timeout = probe_timeout
 
     @staticmethod
     def _resolve_docker_binary(docker_binary: str) -> str:
@@ -86,7 +88,7 @@ class DockerSandbox:
         try:
             probe = subprocess.run(
                 [self.docker_binary, "version", "--format", "{{.Server.Version}}"],
-                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10,
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=self.probe_timeout,
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise DockerUnavailable("无法连接 Docker daemon") from exc
@@ -134,7 +136,7 @@ class DockerSandbox:
         try:
             inspected = subprocess.run(
                 [self.docker_binary, "image", "inspect", "--format", "{{.Id}}", self.image],
-                capture_output=True, text=True, timeout=10, check=True,
+                capture_output=True, text=True, timeout=self.probe_timeout, check=True,
             )
         except (OSError, subprocess.SubprocessError) as exc:
             raise DockerUnavailable(f"无法检查本地 runner 镜像：{self.image}") from exc

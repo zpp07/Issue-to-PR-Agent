@@ -125,7 +125,8 @@ def _has_candidate_patch(workspace: Path, base_commit: str) -> bool:
 
 class IssueToPRService:
     def __init__(self, workflow: IssueToPRWorkflow, client, model: str | None = None, sandbox=None,
-                 *, trusted_local: bool = False, verification_profile=None, trace=None):
+                 *, trusted_local: bool = False, verification_profile=None, trace=None,
+                 public_verification_timeout: int = 60):
         self.workflow = workflow
         self.client = client
         self.model = resolve_model(model)
@@ -133,6 +134,7 @@ class IssueToPRService:
         self.trusted_local = trusted_local
         self.verification_profile = verification_profile
         self.trace = trace
+        self.public_verification_timeout = public_verification_timeout
 
     def _budget(self, task_id):
         usage = Usage()
@@ -253,11 +255,13 @@ class IssueToPRService:
         target_test = sibling_test if sibling_test.is_file() else conventional_test
         test_paths = [target_test.relative_to(workspace).as_posix()] if target_test.is_file() else []
         verification_options = {}
+        if self.public_verification_timeout != 60:
+            verification_options["timeout"] = self.public_verification_timeout
         if profile:
             test_paths = profile["test_paths"]
-            verification_options = {
+            verification_options.update({
                 "pythonpath": profile["pythonpath"], "load_conftest": profile["load_conftest"],
-            }
+            })
         tested = None
         approved_plan = self.workflow.store.latest_artifact(task_id, "plan")
         task_text = self._task_with_memory(task_id, task["issue"])

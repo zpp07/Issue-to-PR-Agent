@@ -81,7 +81,26 @@ class Ledger:
                     started_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
                     tokens INTEGER, usage TEXT, seconds REAL, request_id TEXT, detail TEXT, model TEXT
                 );
+                CREATE TABLE IF NOT EXISTS prior_budget (
+                    singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+                    ledger_sha256 TEXT NOT NULL, tokens INTEGER NOT NULL
+                );
             """)
+
+    def reserve_prior_usage(self, sha256, tokens):
+        with closing(self.connect()) as connection, connection:
+            connection.execute("BEGIN IMMEDIATE")
+            current = connection.execute("SELECT ledger_sha256, tokens FROM prior_budget").fetchone()
+            if current is None:
+                if connection.execute("SELECT 1 FROM runs LIMIT 1").fetchone():
+                    raise BatchStopped("Prior budget must be frozen before starting this batch")
+                connection.execute("INSERT INTO prior_budget VALUES (1, ?, ?)", (sha256, tokens))
+            elif tuple(current) != (sha256, tokens):
+                raise BatchStopped("Prior usage ledger changed")
+
+    def prior_tokens(self):
+        with closing(self.connect()) as connection:
+            return connection.execute("SELECT coalesce(sum(tokens), 0) FROM prior_budget").fetchone()[0]
 
     def connect(self):
         connection = sqlite3.connect(self.path, timeout=15, isolation_level="IMMEDIATE")
@@ -118,7 +137,9 @@ class Ledger:
             "SELECT 1 FROM runs WHERE json_extract(result, '$.outcome') = 'integrity_failed'"
         ).fetchone():
             raise BatchStopped("Candidate integrity violation. Investigate before proceeding.")
-        if connection.execute("SELECT coalesce(sum(tokens), 0) FROM calls").fetchone()[0] >= GLOBAL_LIMIT:
+        current = connection.execute("SELECT coalesce(sum(tokens), 0) FROM calls").fetchone()[0]
+        previous = connection.execute("SELECT coalesce(sum(tokens), 0) FROM prior_budget").fetchone()[0]
+        if current + previous >= GLOBAL_LIMIT:
             raise BatchStopped("Global token budget reached")
 
     def begin_call(self, run_id, stage):

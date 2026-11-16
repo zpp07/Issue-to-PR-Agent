@@ -58,6 +58,28 @@ def test_budget_checks_after_crossing_and_unknown_usage(tmp_path, monkeypatch):
         ledger.claim("c", "p")
 
 
+def test_new_protocol_counts_previous_charges(tmp_path, monkeypatch):
+    from benchmark.product_runner import historical_usage
+
+    baseline = Ledger(tmp_path / "old.db")
+    baseline.claim("a", "old")
+    call = baseline.begin_call("a", "planner")
+    baseline.end_call(call, status="ok", tokens=4, seconds=1)
+    baseline.finish("a", {"outcome": "environment_failed"})
+    prior = historical_usage(baseline.path)
+    assert prior["tokens"] == 4
+
+    monkeypatch.setattr(p0_meter, "GLOBAL_LIMIT", 5)
+    current = Ledger(tmp_path / "new.db")
+    current.reserve_prior_usage(prior["ledger_sha256"], prior["tokens"])
+    current.claim("a", "new")
+    call = current.begin_call("a", "planner")
+    current.end_call(call, status="ok", tokens=2, seconds=1)
+    current.finish("a", {"outcome": "environment_failed"})
+    with pytest.raises(BatchStopped, match="Global token budget"):
+        current.claim("b", "new")
+
+
 @pytest.mark.parametrize("token_limit", ["1200000", "60"])
 def test_actual_product_calls_and_candidate_export(tmp_path, monkeypatch, token_limit):
     import json

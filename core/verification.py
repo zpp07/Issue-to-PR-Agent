@@ -151,7 +151,8 @@ def _manifest(workspace: Path, paths: list[str], gitlinks: dict[str, bytes],
 
 def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
                   base_commit: str | None = None, expected_tree: str | None = None,
-                  pythonpath: tuple[str, ...] = (".",), load_conftest: bool = True) -> tuple[int, str, dict]:
+                  pythonpath: tuple[str, ...] = (".",), load_conftest: bool = True,
+                  timeout: int = 60) -> tuple[int, str, dict]:
     """Report counts detect ordinary empty/aborted runs, not malicious pytest."""
     marker = f"PUBLIC_JUNIT_{secrets.token_hex(12)}="
     python = "python" if sandbox else sys.executable
@@ -176,13 +177,13 @@ def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
                 "snapshot_sha256": before, "snapshot_unchanged": False,
             }
         if sandbox:
-            result = sandbox.run(snapshot, argv, workdir=snapshot, read_only_workspace=True, timeout=60)
+            result = sandbox.run(snapshot, argv, workdir=snapshot, read_only_workspace=True, timeout=timeout)
             code, output = result.exit_code, result.output
             image_id = getattr(result, "image_id", None)
         else:
             try:
                 result = subprocess.run(argv, cwd=snapshot, capture_output=True, text=True,
-                                        encoding="utf-8", errors="replace", timeout=60)
+                                        encoding="utf-8", errors="replace", timeout=timeout)
                 code, output = result.returncode, result.stdout + result.stderr
             except subprocess.TimeoutExpired:
                 code, output = 124, "可信本地验证超时"
