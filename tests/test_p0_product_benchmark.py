@@ -322,6 +322,32 @@ def test_reviewer_requires_bounded_reads_but_keeps_full_candidate(tmp_path):
     assert oversized not in requests[2]
 
 
+def test_reviewer_provider_error_does_not_restart_verification(tmp_path):
+    from coder_reviewer import multi_agent_review
+    from core.client import LLMCallError
+
+    checks = []
+    calls = []
+
+    def complete(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            return reply("finish", {"result": "edited"})
+        raise LLMCallError("timed out", retryable=True)
+
+    def evidence():
+        checks.append("verified")
+        return "verified"
+
+    client = NS(chat=NS(completions=NS(create=complete)))
+    passed, _, rounds, _ = multi_agent_review(
+        client, tmp_path / "buggy.py", workspace=tmp_path, review_evidence=evidence,
+        has_candidate_patch=lambda: True, verbose=False,
+    )
+    assert not passed and rounds == 1
+    assert len(calls) == 2 and checks == ["verified"]
+
+
 def test_evaluator_allows_only_new_unprotected_test_modules(tmp_path):
     from benchmark.evaluator import diff_paths, protected_changes
 

@@ -235,6 +235,8 @@ def score(bundle, runs, private):
         record = {"instance_id": instance, "protocol": result["protocol"],
                   "private_attestation_sha256": canonical_hash(attestation),
                   "candidate_sha256": result.get("diff_sha256"), "resolved": False,
+                  "workflow_status": result.get("workflow_status"),
+                  "public_test_exit_code": result.get("public_test_exit_code"),
                   "test_edit_policy": TEST_EDIT_POLICY}
         if result["outcome"] == "integrity_failed":
             raise RuntimeError(f"Candidate integrity violation: {instance}")

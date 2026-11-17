@@ -131,6 +131,7 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
         if verbose:
             print("[Reviewer] 审查中...")
         evidence = review_evidence() if review_evidence is not None else ""
+        review_state = {}
         review, usage = run_agent(
             client, REVIEWER_PROMPT, reviewer_tools,
             f"原始任务：{task}\n\n请审查以 {target_display} 为起点的候选修改。\n\n{evidence}",
@@ -139,6 +140,7 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
             max_steps=REVIEWER_MAX_STEPS, terminal_tool_reserve=1,
             final_step_prompt="请用 review_finish 给出结论。证据不足时说明具体缺口，勿判定通过。",
             final_step_tool_names={"review_finish"},
+            run_state=review_state,
             on_usage=on_usage,
             on_event=phase_callback("reviewer", round_num),
         )
@@ -158,9 +160,10 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
                 print(f"\n✅ 第 {round_num} 轮审查通过，任务完成！")
             return True, issues, round_num, usage
 
-        # A spent budget leaves no model work for another round. Keep the
-        # candidate and the verification evidence from the current round.
-        if ((max_tokens is not None and usage.total_tokens >= max_tokens)
+        # A provider failure or spent budget ends this run with the current
+        # candidate and its verification evidence intact.
+        if (review_state.get("exit_reason") == "llm_error"
+                or (max_tokens is not None and usage.total_tokens >= max_tokens)
                 or (max_cost_rmb is not None and usage.cost_rmb() >= max_cost_rmb)):
             return False, issues, round_num, usage
 
