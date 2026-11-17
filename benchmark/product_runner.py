@@ -206,7 +206,11 @@ def run_product(row, snapshot, directory, ledger, client, sandbox, protocol):
         try:
             base = directory / "base"
             make_base(snapshot, base)
-            context = workflow.create_task(base, row["issue"])
+            issue = row["issue"]
+            if "public_test_paths" in row:
+                issue += ("\n\n评测约束：保留已有测试和测试配置；如需新增回归测试，"
+                          "请创建独立的测试文件。提交候选后工作台会运行固定的公开测试。")
+            context = workflow.create_task(base, issue)
             if snapshot_digest(context.workspace, worktree=True) != row["snapshot_sha256"]:
                 result["outcome"] = "integrity_failed"
                 raise RuntimeError("Worktree bytes differ from frozen archive")
@@ -289,7 +293,7 @@ def load_public(bundle):
     data = json.loads((bundle / "tasks.json").read_text(encoding="utf-8"))
     rows = data["tasks"]
     if not 1 <= len(rows) <= MAX_RUNS or data["schema"] != 1:
-        raise ValueError("Expected a Phase 1 bundle of one to six tasks")
+        raise ValueError(f"Expected a bundle of 1–{MAX_RUNS} tasks")
     seen = set()
     for row in rows:
         if set(row) - {"public_test_paths"} != PUBLIC_FIELDS or not IDENTITY.fullmatch(row["instance_id"]):
@@ -321,7 +325,7 @@ def protocol(bundle):
         "arm": "A", "model": MODEL, "pricing": PRICES, "limits": asdict(LIMITS),
         "run_token_limit": RUN_LIMIT, "global_token_limit": GLOBAL_LIMIT,
         "docker_probe_timeout": DOCKER_PROBE_TIMEOUT, "public_test_timeout": PUBLIC_TEST_TIMEOUT,
-        "max_calibration_runs": MAX_RUNS, "public_manifest": file_sha256(bundle / "tasks.json"),
+        "max_runs": MAX_RUNS, "public_manifest": file_sha256(bundle / "tasks.json"),
         "calibration_public_paths": CALIBRATION_PUBLIC_PATHS,
         "code": {path: file_sha256(ROOT / path) for path in files},
         "head": git_run(ROOT, ["rev-parse", "HEAD"]).stdout.strip(),
@@ -419,7 +423,7 @@ def main():
         print(json.dumps(usage_summary(path), indent=2))
         return
     if not 1 <= args.limit <= MAX_RUNS:
-        parser.error("limit must be 1–6")
+        parser.error(f"limit must be 1–{MAX_RUNS}")
     bundle, output = args.bundle.resolve(), args.output.resolve()
     if output == bundle or output in bundle.parents or bundle in output.parents:
         parser.error("public bundle and output directory must be disjoint")

@@ -97,10 +97,14 @@ class _StdlibCompletions:
     def __init__(self, client):
         self.client = client
 
-    def create(self, *, model, messages, tools=None):
+    def create(self, *, model, messages, tools=None, tool_choice=None, extra_body=None):
         payload = {"model": model, "messages": [_message_dict(item) for item in messages]}
         if tools is not None:
             payload["tools"] = tools
+        if tool_choice is not None:
+            payload["tool_choice"] = tool_choice
+        if extra_body is not None:
+            payload.update(extra_body)
         request = Request(
             self.client.base_url.rstrip("/") + "/chat/completions",
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),

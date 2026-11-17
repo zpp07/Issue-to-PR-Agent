@@ -14,7 +14,7 @@ from issue_to_pr import PLANNER_PROMPT
 
 GLOBAL_LIMIT = 150_000_000
 RUN_LIMIT = 1_200_000
-MAX_RUNS = 6
+MAX_RUNS = 10
 PRICES = {
     "source": "https://api-docs.deepseek.com/quick_start/pricing/",
     "snapshot_date": "2026-11-16",
@@ -120,7 +120,7 @@ class Ledger:
             if connection.execute("SELECT 1 FROM runs WHERE result IS NULL").fetchone():
                 raise BatchStopped("Unfinished run requires reconciliation before proceeding")
             if connection.execute("SELECT count(*) FROM runs").fetchone()[0] >= MAX_RUNS:
-                raise BatchStopped("Phase 1 is limited to six calibration runs")
+                raise BatchStopped(f"Batch is limited to {MAX_RUNS} runs")
             self._check_batch(connection)
             connection.execute("INSERT INTO runs (id, protocol) VALUES (?, ?)", (run_id, protocol))
         return None

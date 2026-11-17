@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
 from benchmark.evaluator import public_issue, run_tests
+from benchmark.p0_meter import MAX_RUNS
 from benchmark.product_runner import (
     LIMITS, isolated_git, make_base, public_preparation, public_test_file, snapshot_digest, verify_image, write_json,
 )
@@ -33,12 +35,16 @@ SHORTLIST = (
 )
 
 
-def admit(root, cache, target, only=None):
+def admit(root, cache, target, only=None, cohort=None):
     public, private = root / "public", root / "private"
     public.mkdir(parents=True, exist_ok=False)
     private.mkdir()
     cases = {case.instance_id: case for case in read_jsonl(cache / "swegym_lite.jsonl")}
-    shortlist = [item for item in SHORTLIST if only is None or item[0] == only]
+    shortlist = [item for item in SHORTLIST if only is None or item[0] == only] if cohort is None else cohort
+    if cohort is not None:
+        repos = {cases[name].repo for name, _, _ in cohort}
+        if len(cohort) != target or len(repos) != target:
+            raise ValueError("Formal cohort requires exactly one case per distinct repository")
     write_json(root / "shortlist.json", {"arm": "A", "target": target, "selected_in_order": shortlist})
     write_jsonl([cases[name] for name, _, _ in shortlist], private / "cases.jsonl")
     history, rows, attestations = [], [], []
@@ -100,6 +106,8 @@ def admit(root, cache, target, only=None):
         print(record, flush=True)
         if len(rows) >= target:
             break
+    if cohort is not None and len(rows) != target:
+        raise RuntimeError("Formal cohort did not fully qualify; see intake.json")
     if not rows:
         raise RuntimeError("No eligible formal pilot cases; see intake.json")
     write_json(private / "attestations.json", attestations)
@@ -110,10 +118,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--cache", type=Path, default=Path(".local/real_benchmark"))
-    parser.add_argument("--target", type=int, choices=range(1, 5), default=3)
-    parser.add_argument("--only", choices=[item[0] for item in SHORTLIST])
+    parser.add_argument("--target", type=int, choices=range(1, MAX_RUNS + 1), default=3)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--only", choices=[item[0] for item in SHORTLIST])
+    selection.add_argument("--cohort", type=Path, help="JSON rows of [instance_id, image, public_selector]")
     args = parser.parse_args()
-    admit(args.output.resolve(), args.cache.resolve(), args.target, args.only)
+    cohort = json.loads(args.cohort.read_text(encoding="utf-8")) if args.cohort else None
+    admit(args.output.resolve(), args.cache.resolve(), args.target, args.only, cohort)
 
 
 if __name__ == "__main__":

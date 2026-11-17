@@ -101,6 +101,24 @@ def test_agent_accepts_provider_message_without_tool_calls_attribute():
     assert result == "plain completion"
 
 
+def test_deepseek_reviewer_final_call_requires_structured_verdict():
+    from types import SimpleNamespace
+    from core.agent import _llm_call
+
+    calls = []
+
+    def create(**kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(choices=[SimpleNamespace(message=None)], usage=None)
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    _llm_call(client, [], [], "deepseek-flash")
+    _llm_call(client, [], [], "deepseek-flash", verdict_tool="review_finish")
+    assert "tool_choice" not in calls[0]
+    assert calls[1]["tool_choice"]["function"]["name"] == "review_finish"
+    assert calls[1]["extra_body"] == {"thinking": {"type": "disabled"}}
+
+
 def test_agent_injects_final_step_terminal_reminder():
     calls = []
 

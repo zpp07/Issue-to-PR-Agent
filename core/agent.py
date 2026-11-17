@@ -51,7 +51,7 @@ def _is_executing_pytest(argv):
     return not any(str(item).lower() in non_executing for item in argv)
 
 
-def _llm_call(client, messages, tools, model):
+def _llm_call(client, messages, tools, model, *, verdict_tool=None):
     """一次 LLM 调用，带异常分类与日志。
 
     返回 (message, (prompt_tokens, completion_tokens))。
@@ -60,9 +60,13 @@ def _llm_call(client, messages, tools, model):
     request_id = uuid.uuid4().hex[:8]
     log.info("LLM 调用 request_id=%s model=%s 工具数=%s",
              request_id, model, len(tools))
+    options = {}
+    if verdict_tool is not None and model in {"deepseek-flash", "deepseek-v4-flash"}:
+        options["tool_choice"] = {"type": "function", "function": {"name": verdict_tool}}
+        options["extra_body"] = {"thinking": {"type": "disabled"}}
     try:
         resp = client.chat.completions.create(
-            model=model, messages=messages, tools=tools
+            model=model, messages=messages, tools=tools, **options
         )
     except LLMCallError:
         raise
@@ -255,7 +259,9 @@ def run_agent(
                 schema.get("function", {}).get("name") for schema in visible_tools
             }
             message, (pt, ct), request_id, provider_request_id = _llm_call(
-                client, messages, visible_tools, model
+                client, messages, visible_tools, model,
+                verdict_tool="review_finish" if visible_tool_names == {"review_finish"}
+                and final_step_tool_names is not None and step >= terminal_start else None,
             )
         except LLMCallError as exc:
             log.error("LLM 调用失败 run_id=%s retryable=%s: %s", run_id, exc.retryable, exc)
