@@ -249,6 +249,53 @@ def test_product_coder_surfaces_no_progress_before_exhausting_steps(tmp_path):
     assert path.read_text(encoding="utf-8") == "x = 1\n"
 
 
+def test_invalid_planner_paths_leave_task_retryable(tmp_path):
+    from benchmark.product_runner import make_base
+    from core.audit import TaskStore
+    from core.workflow import IssueToPRWorkflow
+    from issue_to_pr import IssueToPRService, PlanningUnavailable
+
+    snapshot = tmp_path / "snapshot"
+    snapshot.mkdir()
+    (snapshot / "buggy.py").write_text("x = 1\n", encoding="utf-8")
+    base = tmp_path / "base"
+    make_base(snapshot, base)
+    workflow = IssueToPRWorkflow(TaskStore(tmp_path / "tasks.sqlite3"), tmp_path / "workspaces")
+    context = workflow.create_task(base, "Fix the issue")
+    replies = iter([
+        reply("plan_finish", plan(["buggy.py", "tests/(add a fixture: config.yaml)"])),
+        reply("plan_finish", plan(["buggy.py", "tests/config.yaml"])),
+    ])
+    client = NS(chat=NS(completions=NS(create=lambda **_: next(replies))))
+    service = IssueToPRService(workflow, client)
+    with pytest.raises(PlanningUnavailable):
+        service.plan_existing(context.task_id)
+    assert workflow.store.task(context.task_id)["status"] == "planning_failed"
+    service.plan_existing(context.task_id)
+    assert workflow.store.task(context.task_id)["status"] == "awaiting_plan_approval"
+
+
+def test_budget_exhaustion_does_not_repeat_public_verification(tmp_path):
+    from coder_reviewer import multi_agent_review
+    from core.tools import make_executor
+
+    replies = iter([reply("finish", {"result": "candidate"}),
+                    reply("review_finish", {"passed": True, "issues": []})])
+    client = NS(chat=NS(completions=NS(create=lambda **_: next(replies))))
+    checks = []
+
+    def evidence():
+        checks.append("verified")
+        return "verified"
+
+    passed, _, rounds, usage = multi_agent_review(
+        client, tmp_path / "buggy.py", workspace=tmp_path, executor=make_executor(tmp_path),
+        has_candidate_patch=lambda: True, review_evidence=evidence, max_tokens=50, verbose=False,
+    )
+    assert not passed and rounds == 1 and usage.total_tokens == 60
+    assert checks == ["verified"]
+
+
 def test_product_diff_round_trips_through_evaluator(tmp_path):
     from benchmark.product_runner import make_base
     from benchmark.real_verify import _apply

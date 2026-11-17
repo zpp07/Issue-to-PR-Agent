@@ -137,6 +137,12 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
                 print(f"\n✅ 第 {round_num} 轮审查通过，任务完成！")
             return True, issues, round_num, usage
 
+        # A spent budget leaves no model work for another round. Keep the
+        # candidate and the verification evidence from the current round.
+        if ((max_tokens is not None and usage.total_tokens >= max_tokens)
+                or (max_cost_rmb is not None and usage.cost_rmb() >= max_cost_rmb)):
+            return False, issues, round_num, usage
+
         if verbose:
             print("[编排] 未通过，把意见喂回 Coder 继续改...")
         issue_text = "\n".join(f"- {i}" for i in issues)

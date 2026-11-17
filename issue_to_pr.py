@@ -32,6 +32,8 @@ PLANNER_PROMPT = """你是 Python 项目的变更规划员。先阅读与 issue 
 文件、可验证的步骤、风险和拟执行的 argv 命令。允许命令只限于：
 ["python", "-m", "pytest", "-q"]、["pytest", "-q"]、["ruff", "check", "."]、
 ["git", "status"]、["git", "diff"]。绝不能运行 python 文件、shell、网络或写 Git 命令。
+affected_files 每项必须是一个确切的工作区相对文件路径。新增文件也要写出完整文件名，
+不要填写目录、通配符或带括号说明的占位项。对新增文件的说明写在 steps 或 risks。
 不确定的文件或风险应明确写出，不要编造。"""
 
 # This is a limit on browser-visible progress events, not on audit/status events.
@@ -213,6 +215,7 @@ class IssueToPRService:
             raise PlanningUnavailable(result["result"])
         try:
             plan = _validate_plan(result)
+            plan_hash = self.workflow.submit_plan(task_id, plan)
         except ValueError as exc:
             planning_failed("invalid_plan" if exit_reason == "finish" else "agent_exit")
             if exit_reason != "finish":
@@ -223,7 +226,6 @@ class IssueToPRService:
             raise PlanningUnavailable(
                 f"{detail}。请重试现有任务，不要重新创建任务。"
             ) from exc
-        plan_hash = self.workflow.submit_plan(task_id, plan)
         return plan, plan_hash
 
     def execute_after_plan_approval(self, task_id: str, target_file: str, max_rounds: int = 3) -> dict[str, str]:
