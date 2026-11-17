@@ -82,6 +82,7 @@ def make_base(snapshot, destination):
     shutil.copytree(snapshot, destination)
     # No upstream history, remotes or evaluator Git objects.
     git_run(destination, ["init", "--template="])
+    git_run(destination, ["config", "core.longpaths", "true"])
     git_run(destination, ["config", "core.autocrlf", "false"])
     git_run(destination, ["config", "core.hooksPath", ".git/hooks"])
     git_run(destination, ["add", "--force", "--all", "--", "."], timeout=120)
@@ -218,7 +219,10 @@ def run_product(row, snapshot, directory, ledger, client, sandbox, protocol):
             else:
                 result["outcome"] = reason
         except (DockerUnavailable, OSError, subprocess.SubprocessError) as exc:
+            stderr = getattr(exc, "stderr", None)
             result.update(outcome="environment_failed", error=str(exc))
+            if isinstance(stderr, str) and stderr.strip():
+                result["error_stderr"] = stderr.strip()
         except (ValueError, PlanningUnavailable) as exc:
             result.update(outcome="agent_failed", error=str(exc))
         except Exception as exc:
