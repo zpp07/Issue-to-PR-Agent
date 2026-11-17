@@ -14,7 +14,7 @@ from time import monotonic
 
 from benchmark.product_runner import LIMITS, load_public, snapshot_digest, verify_image, write_json
 from benchmark.protocol import canonical_hash, file_sha256
-from benchmark.real_cases import is_test_path
+from benchmark.real_cases import is_test_path, read_jsonl
 from benchmark.real_run import load_manifest
 from benchmark.real_snapshot import extract_archive, snapshot_directory
 from benchmark.real_verify import (
@@ -213,7 +213,10 @@ def retrieval_metrics(trace_path, gold, paths):
 def score(bundle, runs, private):
     attestations = {row["id"]: row for row in json.loads(
         (private / "attestations.json").read_text(encoding="utf-8"))}
-    cases = {case.instance_id: case for case, _ in selected()}
+    catalog = private / "cases.jsonl"
+    cases = {case.instance_id: case for case in (
+        read_jsonl(catalog) if catalog.is_file() else (case for case, _ in selected())
+    )}
     for row in load_public(bundle):
         instance = row["instance_id"]
         directory = runs / instance
@@ -226,6 +229,10 @@ def score(bundle, runs, private):
                 or attestation["snapshot_sha256"] != row["snapshot_sha256"]
                 or attestation["public_issue_sha256"] != canonical_hash(row["issue"])
                 or attestation["image_id"] != row["image_id"]
+                or ("public_test_paths" in row and (
+                    attestation.get("public_test_paths") != row["public_test_paths"]
+                    or attestation.get("reference_public", {}).get("exit_code") != 0
+                ))
                 or not attestation["baseline"].get("baseline_failure_observed")
                 or not attestation["baseline"].get("pass_to_pass")
                 or not attestation["gold"].get("resolved")):

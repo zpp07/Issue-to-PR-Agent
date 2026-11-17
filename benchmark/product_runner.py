@@ -106,7 +106,7 @@ def public_preparation(row):
 
 
 def public_test_paths(row):
-    return list(CALIBRATION_PUBLIC_PATHS.get(row["instance_id"], ()))
+    return list(row.get("public_test_paths", CALIBRATION_PUBLIC_PATHS.get(row["instance_id"], ())))
 
 
 def preflight(bundle, output, rows, digest, *, diagnostic=False):
@@ -288,8 +288,17 @@ def load_public(bundle):
         raise ValueError("Expected a Phase 1 bundle of one to six tasks")
     seen = set()
     for row in rows:
-        if set(row) != PUBLIC_FIELDS or not IDENTITY.fullmatch(row["instance_id"]):
+        if set(row) - {"public_test_paths"} != PUBLIC_FIELDS or not IDENTITY.fullmatch(row["instance_id"]):
             raise ValueError("Unexpected or private data in runner task")
+        if "public_test_paths" in row:
+            paths = row["public_test_paths"]
+            if not isinstance(paths, list) or not paths or not all(
+                isinstance(path, str) and re.fullmatch(r"[\w./-]+\.py", path)
+                and not any(part in {"", ".", "..", ".git"} for part in path.split("/"))
+                and (bundle / "snapshots" / row["instance_id"] / path).is_file()
+                for path in paths
+            ):
+                raise ValueError("Invalid public test paths in runner task")
         if row["instance_id"] in seen or not re.fullmatch(r"sha256:[a-f0-9]{64}", row["image_id"]):
             raise ValueError("Duplicate task or unpinned Docker image")
         seen.add(row["instance_id"])
@@ -301,7 +310,8 @@ def load_public(bundle):
 def protocol(bundle):
     files = ["issue_to_pr.py", "coder_reviewer.py", "benchmark/product_runner.py",
              "benchmark/p0_meter.py", "benchmark/evaluator.py", "benchmark/real_verify.py",
-             "benchmark/real_snapshot.py", "benchmark/real_cases.py", "benchmark/protocol.py"]
+             "benchmark/formal_pilot.py", "benchmark/real_snapshot.py", "benchmark/real_cases.py",
+             "benchmark/protocol.py"]
     files.extend(str(path.relative_to(ROOT)) for path in sorted((ROOT / "core").glob("*.py")))
     return {
         "arm": "A", "model": MODEL, "pricing": PRICES, "limits": asdict(LIMITS),
@@ -322,7 +332,7 @@ def _prior_budget(db):
     return tuple(db.execute(f"SELECT coalesce(sum(tokens), 0), {reserved} FROM prior_budget").fetchone())
 
 
-def historical_usage(path, pause_summary=None):
+def historical_usage(path, pause_summary=None, *, reserve_timeout=False):
     """Carry earlier settled usage into a new protocol without merging scores."""
     checksum = file_sha256(path)
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -334,9 +344,18 @@ def historical_usage(path, pause_summary=None):
         )]
         tokens = db.execute("SELECT coalesce(sum(tokens), 0) FROM calls").fetchone()[0]
         prior, reserved = _prior_budget(db)
+        timeout_failures = db.execute(
+            "SELECT count(*) FROM calls JOIN runs ON runs.id=calls.run_id "
+            "WHERE calls.tokens IS NULL AND calls.status='provider_failed' "
+            "AND calls.detail='APITimeoutError: None' "
+            "AND json_extract(runs.result, '$.outcome')='provider_failed'"
+        ).fetchone()[0]
     interrupted = {row["id"] for row in runs if not row["done"]}
     evidence = None
-    if interrupted or unsettled:
+    terminal_timeout = reserve_timeout and not interrupted and len(unsettled) == timeout_failures == 1
+    if terminal_timeout:
+        reserved += INTERRUPTED_CALL_RESERVE
+    elif interrupted or unsettled:
         if pause_summary is None:
             raise BatchStopped("Previous ledger has unresolved runs or charges")
         raw = pause_summary.read_bytes()
@@ -354,6 +373,8 @@ def historical_usage(path, pause_summary=None):
     result = {"ledger_sha256": checksum, "tokens": tokens + prior, "reserved_tokens": reserved}
     if evidence is not None:
         result["pause_summary_sha256"] = evidence
+    if terminal_timeout:
+        result["reserved_timeout_call_id"] = unsettled[0]["id"]
     return result
 
 
@@ -383,6 +404,8 @@ def main():
     parser.add_argument("--prior-ledger", type=Path, help="Carry the preceding protocol's recorded charges into the batch cap")
     parser.add_argument("--prior-pause-summary", type=Path,
                         help="Reserve for the unresolved request in an explicitly stopped previous run")
+    parser.add_argument("--reserve-prior-timeout", action="store_true",
+                        help="Reserve the documented upper bound for one terminal provider timeout")
     parser.add_argument("--summarize", action="store_true", help="Recompute usage from saved call ledger")
     args = parser.parse_args()
     if args.summarize:
@@ -401,7 +424,10 @@ def main():
     definition["preflight_policy"] = "diagnostic" if args.diagnostic else "strict"
     if args.prior_pause_summary and not args.prior_ledger:
         parser.error("--prior-pause-summary requires --prior-ledger")
-    prior = historical_usage(args.prior_ledger, args.prior_pause_summary) if args.prior_ledger else None
+    if args.reserve_prior_timeout and (not args.prior_ledger or args.prior_pause_summary):
+        parser.error("--reserve-prior-timeout requires --prior-ledger and excludes --prior-pause-summary")
+    prior = (historical_usage(args.prior_ledger, args.prior_pause_summary, reserve_timeout=args.reserve_prior_timeout)
+             if args.prior_ledger else None)
     if prior is not None:
         definition["prior_usage"] = prior
     digest = canonical_hash(definition)

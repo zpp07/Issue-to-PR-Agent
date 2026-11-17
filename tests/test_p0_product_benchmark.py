@@ -109,6 +109,24 @@ def test_paused_request_reserves_budget_without_altering_old_ledger(tmp_path):
         historical_usage(previous.path, summary)
 
 
+def test_terminal_provider_timeout_is_only_reserved_with_explicit_opt_in(tmp_path):
+    from benchmark.product_runner import INTERRUPTED_CALL_RESERVE, historical_usage
+
+    ledger = Ledger(tmp_path / "timeout.sqlite3")
+    ledger.claim("hydra", "protocol")
+    call = ledger.begin_call("hydra", "reviewer")
+    ledger.end_call(call, status="provider_failed", seconds=60, detail="APITimeoutError: None")
+    with pytest.raises(BatchStopped):
+        historical_usage(ledger.path, reserve_timeout=True)
+    ledger.finish("hydra", {"outcome": "provider_failed"})
+    with pytest.raises(BatchStopped):
+        historical_usage(ledger.path)
+    reserved = historical_usage(ledger.path, reserve_timeout=True)
+    assert reserved["reserved_timeout_call_id"] == call
+    assert reserved["tokens"] == 0 and reserved["reserved_tokens"] == INTERRUPTED_CALL_RESERVE
+    assert ledger.calls()[0]["tokens"] is None
+
+
 @pytest.mark.parametrize("token_limit", ["1200000", "60"])
 def test_actual_product_calls_and_candidate_export(tmp_path, monkeypatch, token_limit):
     import json
