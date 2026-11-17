@@ -21,12 +21,13 @@ from core.verification import verify_public
 # Frozen shortlist ordered before model execution, alternating repositories.
 # Public modules come from the Issue's affected component, not hidden selectors.
 DVC = "issue-to-pr-dvc:p0-nightly-compatible"
+DVC_FUNCTIONAL = "issue-to-pr-dvc:formal-functional"
 PYDANTIC = "issue-to-pr-pydantic:p0-nightly"
 HYDRA = "issue-to-pr-hydra:phase45"
 SHORTLIST = (
     ("iterative__dvc-4166", DVC, "tests/unit/test_ignore.py"),
     ("pydantic__pydantic-9066", PYDANTIC, "tests/test_json_schema.py::test_ipv4address_type"),
-    ("iterative__dvc-4125", DVC, "tests/unit/test_ignore.py"),
+    ("iterative__dvc-4125", DVC_FUNCTIONAL, "tests/unit/test_ignore.py"),
     ("facebookresearch__hydra-1551", HYDRA, "tests/defaults_list/test_defaults_list.py"),
     ("pydantic__pydantic-8793", PYDANTIC, "tests/test_json_schema.py"),
 )

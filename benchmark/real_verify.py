@@ -105,14 +105,19 @@ def _dvc_pass_targets(case: RealCase, root: Path, count: int) -> list[str]:
 
 def _selected_pass_targets(case: RealCase, root: Path, pass_sample: int) -> list[str]:
     return (_dvc_pass_targets(case, root, pass_sample)
-            if case.repo == "iterative/dvc"
+            if _dvc_unit_case(case)
             else list(case.pass_to_pass[:pass_sample]))
+
+
+def _dvc_unit_case(case: RealCase) -> bool:
+    return (case.repo == "iterative/dvc" and bool(case.fail_to_pass)
+            and all(target.startswith("tests/unit/") for target in case.fail_to_pass))
 
 
 def _pytest_command_for_targets(case: RealCase, targets: list[str]) -> list[str]:
     targets = list(dict.fromkeys(normalize_pytest_target(target) for target in targets))
     options = []
-    if case.repo == "iterative/dvc":
+    if _dvc_unit_case(case):
         # The selected unit tests do not need the root remote-service fixtures;
         # excluding that conftest avoids pulling cloud SDKs into the image.
         test_parent = Path(case.fail_to_pass[0].split("::", 1)[0]).parent.as_posix()

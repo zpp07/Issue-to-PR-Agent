@@ -101,13 +101,28 @@ def read_file(path, start_line=None, end_line=None):
         return f"读取失败：{e}"
 
 
+def _preserve_crlf(text: str, original: bytes) -> str:
+    if "\r" not in text and b"\r\n" in original and b"\n" not in original.replace(b"\r\n", b""):
+        return text.replace("\n", "\r\n")
+    return text
+
+
 def write_file(path, content):
+    try:
+        with open(path, "rb") as existing:
+            original = existing.read(MAX_FILE_BYTES + 1)
+    except (FileNotFoundError, PermissionError):
+        original = b""
+    except OSError as e:
+        return f"写入失败：{e}"
+    if len(original) <= MAX_FILE_BYTES:
+        content = _preserve_crlf(content, original)
     encoded = content.encode("utf-8")
     if len(encoded) > MAX_FILE_BYTES:
         return (f"写入内容过大（{len(encoded)} 字节，上限 {MAX_FILE_BYTES}），"
                 "拒绝写入。")
     try:
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="") as f:
             f.write(content)
         return f"已写入 {path}（{len(content)} 字符）"
     except OSError as e:
@@ -126,13 +141,15 @@ def replace_text(path, old, new):
         size = os.path.getsize(path)
         if size > MAX_FILE_BYTES:
             return f"替换失败：文件过大（{size} 字节，上限 {MAX_FILE_BYTES}）"
-        with open(path, "r", encoding="utf-8") as f:
-            content = f.read()
+        original = Path(path).read_bytes()
+        content = original.decode("utf-8")
+        old = _preserve_crlf(old, original)
+        new = _preserve_crlf(new, original)
         occurrences = content.count(old)
         if occurrences != 1:
             return f"替换失败：old 必须精确匹配一次，实际匹配 {occurrences} 次"
         updated = content.replace(old, new, 1)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="") as f:
             f.write(updated)
         return f"已更新 {path}（精确替换 1 处）"
     except (OSError, UnicodeDecodeError) as e:

@@ -408,6 +408,21 @@ def test_product_diff_round_trips_through_evaluator(tmp_path):
     assert (original / "mixed.txt").read_bytes() == expected
 
 
+@pytest.mark.parametrize("eol", [b"\n", b"\r\n"])
+def test_agent_file_edits_preserve_existing_line_endings(tmp_path, eol):
+    from core.tools import replace_text, write_file
+
+    source = tmp_path / "existing.py"
+    source.write_bytes(eol.join([b"a = 1", b"b = 2", b"tail = True", b""]))
+    assert replace_text(source, "a = 1\nb = 2", "a = 4\nb = 2").startswith("已更新")
+    assert source.read_bytes() == eol.join([b"a = 4", b"b = 2", b"tail = True", b""])
+    assert write_file(source, "a = 5\ntail = True\n").startswith("已写入")
+    assert source.read_bytes() == eol.join([b"a = 5", b"tail = True", b""])
+    new = tmp_path / "new.py"
+    write_file(new, "value = 1\n")
+    assert new.read_bytes() == b"value = 1\n"
+
+
 @pytest.mark.parametrize("tamper", [False, True])
 def test_public_preparation_is_scoped_and_verification_read_only(tmp_path, tamper):
     import json
