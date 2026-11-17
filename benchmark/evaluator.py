@@ -4,15 +4,17 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 import json
+import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 from tempfile import TemporaryDirectory
 from time import monotonic
 
 from benchmark.product_runner import LIMITS, load_public, snapshot_digest, verify_image, write_json
 from benchmark.protocol import canonical_hash, file_sha256
-from benchmark.real_cases import is_test_path, patch_files
+from benchmark.real_cases import is_test_path
 from benchmark.real_run import load_manifest
 from benchmark.real_snapshot import extract_archive, snapshot_directory
 from benchmark.real_verify import (
@@ -23,7 +25,9 @@ from core.sandbox import DockerSandbox, DockerUnavailable
 
 DATA = Path(__file__).parent / "real"
 PASS_SAMPLE = 5
-HARNESS_NAMES = {"conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox.ini", "sitecustomize.py"}
+HARNESS_NAMES = {"conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "setup.py",
+                 "tox.ini", "sitecustomize.py", "usercustomize.py"}
+TEST_EDIT_POLICY = "new-public-test-modules-v1"
 ISSUE_URL = re.compile(r"https?://[^\s<>\])]+", re.IGNORECASE)
 PASSED = re.compile(r"^(?:=+ )?[1-9]\d* passed(?:, [^\r\n]+)? in \d+(?:\.\d+)?s(?: =+)?$", re.MULTILINE)
 
@@ -36,6 +40,42 @@ def public_issue(case):
     # Prevent navigation to later discussions and solution links. Preserve
     # wording and code examples. A human must still check chronology/content.
     return ISSUE_URL.sub("[external URL withheld]", case.issue)
+
+
+def diff_paths(snapshot, patch):
+    environment = dict(os.environ, GIT_CEILING_DIRECTORIES=str(snapshot.resolve().parent))
+    result = subprocess.run(
+        ["git", "apply", "--numstat", "-z", "--no-index", "-"], cwd=snapshot,
+        input=patch.encode("utf-8"), capture_output=True, check=False, timeout=30, env=environment,
+    )
+    if result.returncode:
+        raise ValueError(result.stderr.decode("utf-8", "replace").strip())
+    paths = set()
+    for entry in result.stdout.rstrip(b"\0").split(b"\0"):
+        fields = entry.decode("utf-8").split("\t", 2)
+        if len(fields) != 3 or not fields[2] or any(
+            part in {"", ".", "..", ".git"} or ":" in part or "\\" in part
+            for part in fields[2].lower().split("/")
+        ):
+            raise ValueError("Unsupported or unsafe Git diff path")
+        paths.add(fields[2])
+    return paths
+
+
+def protected_changes(snapshot, paths, hidden_paths, selectors):
+    protected = {path.casefold() for path in hidden_paths}
+    protected.update(target.split("::", 1)[0].casefold() for target in selectors)
+    blocked = []
+    for path in sorted(paths):
+        key = path.casefold()
+        name = Path(key).name
+        if (key in protected or name in HARNESS_NAMES or key.startswith("build_helpers/")
+                or (is_test_path(path) and (
+                    (snapshot / path).exists()
+                    or not (name.endswith(".py") and (name.startswith("test_") or name.endswith("_test.py")))
+                ))):
+            blocked.append(path)
+    return blocked
 
 
 def run_tests(case, snapshot, scratch, sandbox, patch=None, evidence_path=None,
@@ -194,7 +234,8 @@ def score(bundle, runs, private):
         diff = directory / "diff"
         record = {"instance_id": instance, "protocol": result["protocol"],
                   "private_attestation_sha256": canonical_hash(attestation),
-                  "candidate_sha256": result.get("diff_sha256"), "resolved": False}
+                  "candidate_sha256": result.get("diff_sha256"), "resolved": False,
+                  "test_edit_policy": TEST_EDIT_POLICY}
         if result["outcome"] == "integrity_failed":
             raise RuntimeError(f"Candidate integrity violation: {instance}")
         if not diff.is_file() or not diff.stat().st_size:
@@ -203,16 +244,27 @@ def score(bundle, runs, private):
             if file_sha256(diff) != result["diff_sha256"]:
                 raise ValueError(f"Candidate diff changed: {instance}")
             patch = diff.read_bytes().decode("utf-8")
-            paths = set(result["candidate_paths"])
-            if (paths & set(patch_files(case.test_patch))
-                    or any(is_test_path(path) or Path(path).name in HARNESS_NAMES for path in paths)):
-                record["outcome"] = "candidate_touches_test_harness"
-            else:
+            snapshot = bundle / "snapshots" / instance
+            try:
+                paths = diff_paths(snapshot, patch)
+            except ValueError as exc:
+                record.update(outcome="candidate_apply_failed", error=str(exc))
+                paths = None
+            if paths is not None and paths != set(result["candidate_paths"]):
+                raise ValueError(f"Candidate path inventory differs from Git diff: {instance}")
+            if paths is not None:
+                pass_targets = attestation["baseline"]["pass_targets"]
+                blocked = protected_changes(
+                    snapshot, paths, diff_paths(snapshot, case.test_patch), [*case.fail_to_pass, *pass_targets],
+                )
+                if blocked:
+                    record.update(outcome="candidate_touches_test_harness", protected_paths=blocked)
+            if paths is not None and "outcome" not in record:
                 sandbox = DockerSandbox(row["image_id"], limits=LIMITS)
-                snapshot = bundle / "snapshots" / instance
                 record.update(run_tests(case, snapshot, private, sandbox, patch,
-                                        pass_targets=attestation["baseline"]["pass_targets"]))
-            record.update(retrieval_metrics(directory / "trace.jsonl", set(case.production_files), paths))
+                                        pass_targets=pass_targets))
+            if paths is not None:
+                record.update(retrieval_metrics(directory / "trace.jsonl", set(case.production_files), paths))
         write_json(private / f"{instance}.score.json", record)
         print(json.dumps({key: value for key, value in record.items() if key != "tests"}))
         if record["outcome"] == "preparation_integrity_failed":

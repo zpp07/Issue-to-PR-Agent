@@ -18,7 +18,7 @@ from core.usage import Usage
 from core.sandbox import DockerUnavailable
 from core.verification import verify_public
 from core.workflow import IssueToPRWorkflow, TaskContext, _digest
-from coder_reviewer import multi_agent_review
+from coder_reviewer import evidence_excerpt, multi_agent_review
 
 PLANNER_TOOLS = build_tool_registry("search_code", "read_file", "read_symbol", "plan_finish")
 SEARCH_CODER_TOOLS = build_tool_registry(
@@ -285,8 +285,14 @@ class IssueToPRService:
                 "tree": patch.tree, "diff_sha256": _digest(patch.diff),
                 "test_report_sha256": _digest(output), "exit_code": code,
             })
+            summary = {key: evidence[key] for key in (
+                "snapshot_sha256", "snapshot_unchanged", "junit", "runner_image_id", "selected_paths"
+            ) if key in evidence}
+            if "preparation" in evidence:
+                summary["preparation_exit_code"] = evidence["preparation"]["exit_code"]
             return (f"候选 Git tree: {patch.tree}\n完整候选 Diff:\n{patch.diff}\n\n"
-                    f"公开验证退出码: {code}\n证据: {json.dumps(evidence, ensure_ascii=False)}\n{output}")
+                    f"公开验证退出码: {code}\n证据: {json.dumps(summary, ensure_ascii=False)}\n"
+                    f"{evidence_excerpt(output, 2_000)}")
 
         passed, issues, rounds, usage = multi_agent_review(
             self.client, str(target), task=task_text,

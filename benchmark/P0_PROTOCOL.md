@@ -137,3 +137,21 @@ reserve into the next ledger. It does not modify the previous ledger or
 claim the reserved amount was billed. Unexplained usage loss still blocks
 progress. Only use `--diagnostic` for limited calibration, and keep its
 results separate from strict runs.
+
+## Reviewer and independent test-edit policy
+
+The Reviewer receives the complete candidate diff and summarized public
+verification evidence. Full test output remains in task artifacts. Repository
+reads over 4,000 characters prompt a narrower read. Review is bounded to eight
+turns, with the final turn reserved for a structured conclusion. A reviewer
+unable to finish with sufficient evidence fails closed.
+
+The evaluator independently derives paths from Git's parsed diff and checks
+them against the runner inventory. A candidate may add a new ordinary
+test module outside the protected paths. Existing test files, fixture files,
+hidden patch paths, selected hidden targets, and harness/build configuration
+remain protected. Apply the whole candidate and run the frozen hidden commands
+without collecting the candidate's added tests as scoring targets. This check
+protects test inputs against ordinary edits, with the same shared-Python
+process threat-model limitation described above. Keep old protocol scores
+separate from the revised policy.

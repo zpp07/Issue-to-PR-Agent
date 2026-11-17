@@ -296,6 +296,53 @@ def test_budget_exhaustion_does_not_repeat_public_verification(tmp_path):
     assert checks == ["verified"]
 
 
+def test_reviewer_requires_bounded_reads_but_keeps_full_candidate(tmp_path):
+    from coder_reviewer import multi_agent_review
+
+    patch = "FULL_CANDIDATE_" + "a" * 6_000
+    oversized = "LARGE_SOURCE_" + "b" * 5_000
+    turns = iter([
+        reply("finish", {"result": "edited"}),
+        reply("read_file", {"path": "buggy.py"}),
+        reply("review_finish", {"passed": True, "issues": []}),
+    ])
+    requests = []
+
+    def completion(**kwargs):
+        requests.append(str(kwargs["messages"]))
+        return next(turns)
+
+    client = NS(chat=NS(completions=NS(create=completion)))
+    passed, _, _, _ = multi_agent_review(
+        client, tmp_path / "buggy.py", workspace=tmp_path,
+        executor=lambda name, args: oversized if name == "read_file" else args,
+        has_candidate_patch=lambda: True, review_evidence=lambda: patch, verbose=False,
+    )
+    assert passed and patch in requests[1]
+    assert oversized not in requests[2]
+
+
+def test_evaluator_allows_only_new_unprotected_test_modules(tmp_path):
+    from benchmark.evaluator import diff_paths, protected_changes
+
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_existing.py").write_text("assert True", encoding="utf-8")
+    candidate = """diff --git a/tests/test_new.py b/tests/test_new.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_new.py
+@@ -0,0 +1 @@
++assert True
+"""
+    allowed = diff_paths(tmp_path, candidate)
+    assert allowed == {"tests/test_new.py"}
+    assert protected_changes(tmp_path, allowed, set(), []) == []
+    assert protected_changes(tmp_path, allowed, {"tests/test_new.py"}, []) == ["tests/test_new.py"]
+    added = {"tests/test_existing.py", "tests/conftest.py", "module.py", "tests/fixture.yml"}
+    assert protected_changes(tmp_path, added, set(), ["module.py::test_example"]) == sorted(added)
+
+
 def test_product_diff_round_trips_through_evaluator(tmp_path):
     from benchmark.product_runner import make_base
     from benchmark.real_verify import _apply

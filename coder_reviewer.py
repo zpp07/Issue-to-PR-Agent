@@ -18,7 +18,7 @@ from typing import Any, Callable
 from core.client import make_client, resolve_model
 from core.agent import run_agent
 from core.usage import Usage
-from core.tools import build_tool_registry, make_executor
+from core.tools import ToolResult, build_tool_registry, make_executor, normalize_tool_result
 
 CODERS = build_tool_registry("read_file", "write_file", "run_command", "finish")
 REVIEWERS = build_tool_registry("read_file", "review_finish")
@@ -42,10 +42,19 @@ CODER_PROGRESS_PROMPT = """到现在还没有成功修改文件。请调用 prog
 REVIEWER_PROMPT = """你是一个认真负责的代码审查员。
 对照原始任务检查候选修改是否真的解决问题，再检查逻辑、边界情况和回归风险。
 只看见原有测试通过或现有代码没有明显错误，不代表任务已经完成。
+先审阅已提供的候选补丁，只读取判断所缺的具体符号或行范围。证据足够时立即给出结论。
 只在确实有问题时才提出，不要为了挑刺而挑刺。
 最后调用 review_finish 工具：
 - 代码通过：passed=true, issues=[]
 - 代码有问题：passed=false, issues=[具体问题及修改建议...]"""
+
+REVIEWER_MAX_STEPS = 8
+
+
+def evidence_excerpt(value: str, limit: int) -> str:
+    if len(value) <= limit:
+        return value
+    return (value[:limit // 2] + "\n…（省略中间内容）…\n" + value[-(limit // 2):])
 
 
 def multi_agent_review(client, target_file, task="修复代码中的 bug",
@@ -70,6 +79,15 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
     coder_tools = coder_tools or CODERS
     reviewer_tools = reviewer_tools or REVIEWERS
     bound_executor = executor or make_executor(workdir)
+
+    def reviewer_executor(name, args):
+        result = normalize_tool_result(bound_executor(name, args), name)
+        if name in {"read_file", "read_symbol"} and len(result.content) > 4_000:
+            return ToolResult(
+                "读取结果过长。请用 read_file 指定更小的行范围，只读取审查缺失的上下文。",
+                "rejected", {"original_chars": len(result.content)},
+            )
+        return result
 
     def phase_callback(phase: str, round_num: int):
         if on_event is None:
@@ -117,7 +135,10 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
             client, REVIEWER_PROMPT, reviewer_tools,
             f"原始任务：{task}\n\n请审查以 {target_display} 为起点的候选修改。\n\n{evidence}",
             model=model, usage=usage, trace=trace,
-            execute_tool=bound_executor, max_tokens=max_tokens, max_cost_rmb=max_cost_rmb,
+            execute_tool=reviewer_executor, max_tokens=max_tokens, max_cost_rmb=max_cost_rmb,
+            max_steps=REVIEWER_MAX_STEPS, terminal_tool_reserve=1,
+            final_step_prompt="请用 review_finish 给出结论。证据不足时说明具体缺口，勿判定通过。",
+            final_step_tool_names={"review_finish"},
             on_usage=on_usage,
             on_event=phase_callback("reviewer", round_num),
         )
