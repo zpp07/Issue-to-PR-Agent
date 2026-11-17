@@ -33,6 +33,12 @@ CODER_PROMPT = """你是一个程序员，负责根据任务要求修改仓库�
 命令不要反复尝试。不要为了让测试变绿而删改无关测试，也不要安装依赖。
 如果未产生实际补丁，不要声称任务已修复。修改并验证后调用 finish，说明变更。"""
 
+CODER_PROGRESS_PROMPT = """到现在还没有成功修改文件。请调用 progress_decision。
+如果现有证据支持一个小修复，选 minimal_edit 并修改已批准的文件。
+如果只缺一处具体实现证据，选 targeted_read 并说明要读哪个文件或符号。
+如果证据不足或需要的文件不在批准范围内，选 abandon 并说明缺口。不要继续广泛重复搜索，
+也不要用未获批准的命令替代文件读取工具。"""
+
 REVIEWER_PROMPT = """你是一个认真负责的代码审查员。
 对照原始任务检查候选修改是否真的解决问题，再检查逻辑、边界情况和回归风险。
 只看见原有测试通过或现有代码没有明显错误，不代表任务已经完成。
@@ -87,6 +93,8 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
             execute_tool=bound_executor, max_tokens=max_tokens, max_cost_rmb=max_cost_rmb,
             on_usage=on_usage,
             on_event=phase_callback("coder", round_num),
+            no_progress_after=8 if coder_tools.has("progress_decision") and round_num == 1 else None,
+            no_progress_prompt=CODER_PROGRESS_PROMPT,
         )
         if verbose:
             print(f"[Coder] 完成：{str(coder_result)[:80]}")

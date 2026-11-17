@@ -174,7 +174,8 @@ def test_actual_product_calls_and_candidate_export(tmp_path, monkeypatch, token_
 
 
 
-def test_evaluator_applies_candidate_and_hidden_tests_only_to_fresh_copy(tmp_path):
+@pytest.mark.parametrize("repository", ["example/project", "facebookresearch/hydra"])
+def test_evaluator_applies_candidate_and_hidden_tests_only_to_fresh_copy(tmp_path, repository):
     from benchmark.evaluator import run_tests
 
     snapshot = tmp_path / "snapshot"
@@ -188,7 +189,7 @@ def test_evaluator_applies_candidate_and_hidden_tests_only_to_fresh_copy(tmp_pat
 +x = 2
 """
     testcase = NS(
-        repo="example/project", instance_id="example__project-1",
+        repo=repository, instance_id="example__project-1",
         fail_to_pass=("tests/test_private.py::test_fix",),
         pass_to_pass=("tests/test_existing.py::test_unrelated",),
         test_patch="""diff --git a/tests/test_private.py b/tests/test_private.py
@@ -202,7 +203,14 @@ new file mode 100644
 
     class SandboxDouble:
         def run(self, workspace, argv, *, read_only_workspace, timeout):
-            assert read_only_workspace
+            if not read_only_workspace:
+                assert repository == "facebookresearch/hydra"
+                assert argv == ["python", "setup.py", "antlr"]
+                assert not (workspace / "tests/test_private.py").exists()
+                generated = workspace / "hydra/grammar/gen/parser.py"
+                generated.parent.mkdir(parents=True)
+                generated.write_bytes(b"generated\n")
+                return SandboxResult(0, "prepared")
             assert (workspace / "tests/test_private.py").is_file()
             assert workspace != snapshot
             if argv[-1].endswith("::test_fix") and (workspace / "buggy.py").read_text() == "x = 1\n":
@@ -216,6 +224,29 @@ new file mode 100644
     assert second["resolved"]
     assert not (snapshot / "tests").exists()
     assert (snapshot / "buggy.py").read_bytes() == b"x = 1\n"
+
+
+def test_product_coder_surfaces_no_progress_before_exhausting_steps(tmp_path):
+    from coder_reviewer import multi_agent_review
+    from core.tools import make_executor
+    from issue_to_pr import SEARCH_CODER_TOOLS
+
+    path = tmp_path / "buggy.py"
+    path.write_text("x = 1\n", encoding="utf-8")
+    turns = iter([reply("read_file", {"path": "buggy.py"}) for _ in range(8)] + [
+        reply("progress_decision", {"choice": "abandon", "reason": "Evidence is insufficient"}),
+    ])
+    client = NS(chat=NS(completions=NS(create=lambda **_: next(turns))))
+    trace = []
+    passed, _, _, usage = multi_agent_review(
+        client, path, workspace=tmp_path, coder_tools=SEARCH_CODER_TOOLS, max_rounds=1,
+        has_candidate_patch=lambda: False, executor=make_executor(tmp_path), on_event=trace.append,
+        verbose=False,
+    )
+    assert not passed and usage.total_tokens == 270
+    assert any(row["action"] == "no_progress_intervention" for row in trace)
+    assert any(row.get("exit_reason") == "no_progress" for row in trace)
+    assert path.read_text(encoding="utf-8") == "x = 1\n"
 
 
 def test_product_diff_round_trips_through_evaluator(tmp_path):

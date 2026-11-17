@@ -50,8 +50,6 @@ def run_tests(case, snapshot, scratch, sandbox, patch=None, evidence_path=None,
             except (RuntimeError, ValueError) as exc:
                 return {"outcome": "candidate_apply_failed", "resolved": False,
                         "error": str(exc), "tests": {}}
-        _apply(workspace, case.test_patch)
-        _prepare_fixture_bridge(case, workspace)
         records = {}
 
         def run(name, argv, *, read_only=True):
@@ -69,9 +67,26 @@ def run_tests(case, snapshot, scratch, sandbox, patch=None, evidence_path=None,
             return result
 
         if case.repo == "facebookresearch/hydra":
+            source_files = {path.relative_to(workspace): file_sha256(path)
+                            for path in workspace.rglob("*") if path.is_file()}
             prepared = run("prepare", ["python", "setup.py", "antlr"], read_only=False)
             if prepared.exit_code:
                 return {"outcome": "environment_failed", "tests": records}
+            try:
+                snapshot_digest(workspace)
+                prepared_files = {path.relative_to(workspace): file_sha256(path)
+                                  for path in workspace.rglob("*") if path.is_file()}
+                unchanged = all(prepared_files.get(path) == digest for path, digest in source_files.items())
+                generated = set(prepared_files) - set(source_files)
+                confined = all(path.as_posix().startswith("hydra/grammar/gen/") for path in generated)
+            except (OSError, ValueError):
+                unchanged = confined = False
+            if not unchanged or not confined:
+                return {"outcome": "preparation_integrity_failed", "tests": records}
+        # Hidden tests become available only after the writable preparation
+        # container exits. Both scoring commands mount the result read-only.
+        _apply(workspace, case.test_patch)
+        _prepare_fixture_bridge(case, workspace)
         passes = pass_targets if pass_targets is not None else _selected_pass_targets(case, workspace, PASS_SAMPLE)
         if not passes or not case.fail_to_pass:
             return {"outcome": "missing_test_targets", "tests": records}
@@ -200,6 +215,8 @@ def score(bundle, runs, private):
             record.update(retrieval_metrics(directory / "trace.jsonl", set(case.production_files), paths))
         write_json(private / f"{instance}.score.json", record)
         print(json.dumps({key: value for key, value in record.items() if key != "tests"}))
+        if record["outcome"] == "preparation_integrity_failed":
+            raise RuntimeError(f"Independent preparation changed the inputs: {instance}")
 
 
 def main():

@@ -381,7 +381,7 @@ def run_agent(
                 elif "next_action" not in intervention:
                     intervention["next_action"] = name
 
-            if name == "progress_decision":
+            if name == "progress_decision" and not invalid_args and not rejected_as_unavailable:
                 choice = args.get("choice")
                 if intervention is None:
                     if trace_record is not None:

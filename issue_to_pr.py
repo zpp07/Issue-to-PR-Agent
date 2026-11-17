@@ -23,6 +23,7 @@ from coder_reviewer import multi_agent_review
 PLANNER_TOOLS = build_tool_registry("search_code", "read_file", "read_symbol", "plan_finish")
 SEARCH_CODER_TOOLS = build_tool_registry(
     "search_code", "read_file", "read_symbol", "replace_text", "write_file", "run_command", "finish",
+    "progress_decision",
 )
 SEARCH_REVIEWER_TOOLS = build_tool_registry("search_code", "read_file", "read_symbol", "review_finish")
 PLANNER_PROMPT = """你是 Python 项目的变更规划员。先阅读与 issue 相关的文件，
