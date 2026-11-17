@@ -85,6 +85,11 @@ def make_base(snapshot, destination):
     git_run(destination, ["config", "core.longpaths", "true"])
     git_run(destination, ["config", "core.autocrlf", "false"])
     git_run(destination, ["config", "core.hooksPath", ".git/hooks"])
+    # A synthetic benchmark commit must round-trip the archive bytes even
+    # when upstream requests platform-specific checkout line endings.
+    attributes = destination / ".git/info/attributes"
+    attributes.parent.mkdir(parents=True, exist_ok=True)
+    attributes.write_bytes(b"* -text !eol\n")
     git_run(destination, ["add", "--force", "--all", "--", "."], timeout=120)
     git_run(destination, ["-c", "user.name=Benchmark", "-c", "user.email=benchmark@invalid",
                           "-c", "commit.gpgsign=false", "commit", "-m", "Frozen public snapshot"], timeout=120)

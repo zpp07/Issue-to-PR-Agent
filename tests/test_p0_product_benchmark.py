@@ -10,6 +10,21 @@ from core.sandbox import SandboxResult
 from issue_to_pr import PLANNER_PROMPT
 
 
+def test_frozen_snapshot_checkout_preserves_archive_bytes(tmp_path):
+    from benchmark.product_runner import make_base
+    from core.candidate import git_run
+
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    (archive / ".gitattributes").write_bytes(b"*.py text eol=crlf\n")
+    (archive / "sample.py").write_bytes(b"answer = 42\n")
+    base = tmp_path / "base"
+    checkout = tmp_path / "checkout"
+    make_base(archive, base)
+    git_run(base, ["worktree", "add", "--detach", str(checkout)])
+    assert snapshot_digest(checkout, worktree=True) == snapshot_digest(archive)
+
+
 def reply(name, args, tokens=30):
     import json
 
