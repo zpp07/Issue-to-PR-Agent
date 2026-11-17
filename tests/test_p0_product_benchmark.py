@@ -80,6 +80,35 @@ def test_new_protocol_counts_previous_charges(tmp_path, monkeypatch):
         current.claim("b", "new")
 
 
+def test_paused_request_reserves_budget_without_altering_old_ledger(tmp_path):
+    from benchmark.product_runner import INTERRUPTED_CALL_RESERVE, historical_usage, usage_summary, write_json
+    from benchmark.protocol import file_sha256
+
+    previous = Ledger(tmp_path / "old.db")
+    previous.claim("paused", "old")
+    previous.begin_call("paused", "planner")
+    with pytest.raises(BatchStopped):
+        historical_usage(previous.path)
+    summary = tmp_path / "pause.json"
+    call = previous.calls()[0]
+    pause = {"paused_by_user": True, "runs": [{"id": "paused", "done": 0}],
+             "unsettled_calls": [{key: call[key] for key in
+                                  ("id", "run_id", "stage", "status", "started_at")}],
+             "usage": {"known_tokens": 0}}
+    write_json(summary, pause)
+    before = file_sha256(previous.path)
+    prior = historical_usage(previous.path, summary)
+    assert prior["tokens"] == 0 and prior["reserved_tokens"] == INTERRUPTED_CALL_RESERVE
+    current = Ledger(tmp_path / "new.db")
+    current.reserve_prior_usage(prior["ledger_sha256"], prior["tokens"], prior["reserved_tokens"])
+    assert usage_summary(current.path)["campaign_budget_tokens"] == INTERRUPTED_CALL_RESERVE
+    assert usage_summary(current.path)["campaign_known_tokens"] == 0
+    assert file_sha256(previous.path) == before
+    write_json(summary, {**pause, "unsettled_calls": []})
+    with pytest.raises(BatchStopped):
+        historical_usage(previous.path, summary)
+
+
 @pytest.mark.parametrize("token_limit", ["1200000", "60"])
 def test_actual_product_calls_and_candidate_export(tmp_path, monkeypatch, token_limit):
     import json
@@ -187,3 +216,67 @@ new file mode 100644
     assert second["resolved"]
     assert not (snapshot / "tests").exists()
     assert (snapshot / "buggy.py").read_bytes() == b"x = 1\n"
+
+
+def test_product_diff_round_trips_through_evaluator(tmp_path):
+    from benchmark.product_runner import make_base
+    from benchmark.real_verify import _apply
+    from core.candidate import candidate, committed_diff, git_run
+
+    original = tmp_path / "original"
+    original.mkdir()
+    original_bytes = b"before\r\nkeep context  \r\n"
+    (original / "mixed.txt").write_bytes(original_bytes)
+    repo = tmp_path / "repo"
+    make_base(original, repo)
+    base = git_run(repo, ["rev-parse", "HEAD"]).stdout.strip()
+    expected = b"after\r\nkeep context  \r\n"
+    (repo / "mixed.txt").write_bytes(expected)
+    patch = candidate(repo, base)
+    assert patch.diff.endswith(" keep context  \r\n")
+    assert committed_diff(repo, base, patch.tree) == patch.diff
+    _apply(original, patch.diff)
+    assert (original / "mixed.txt").read_bytes() == expected
+
+
+@pytest.mark.parametrize("tamper", [False, True])
+def test_public_preparation_is_scoped_and_verification_read_only(tmp_path, tamper):
+    import json
+    from benchmark.product_runner import make_base
+    from core.candidate import candidate, git_run
+    from core.verification import PublicPreparation, verify_public
+
+    source = tmp_path / "original"
+    source.mkdir()
+    (source / "parser.g4").write_bytes(b"grammar")
+    (source / "gen").mkdir()
+    (source / "gen/.gitignore").write_text("*.py\n", encoding="utf-8")
+    repo = tmp_path / "repo"
+    make_base(source, repo)
+    base = git_run(repo, ["rev-parse", "HEAD"]).stdout.strip()
+    seen = []
+
+    class SandboxDouble:
+        def run(self, workspace, argv, *, workdir, read_only_workspace, timeout):
+            seen.append(read_only_workspace)
+            assert workspace != repo
+            if not read_only_workspace:
+                assert tuple(argv) == ("python", "setup.py", "antlr")
+                (workspace / "gen/parser.py").write_text("a = 1", encoding="utf-8")
+                if tamper:
+                    (workspace / "parser.g4").write_bytes(b"tampered")
+                return SandboxResult(0, "generated", image_id="pinned")
+            assert (workspace / "gen/parser.py").is_file()
+            marker = next(part for part in argv if part.startswith("PUBLIC_JUNIT_"))
+            counts = {"cases": 1, "collected": 1, "passed": 1, "failed": 0}
+            return SandboxResult(0, marker + json.dumps(counts), image_id="pinned")
+
+    code, _, evidence = verify_public(
+        repo, [], SandboxDouble(), base_commit=base, expected_tree=candidate(repo, base).tree,
+        preparation=PublicPreparation(("python", "setup.py", "antlr"), "gen"),
+    )
+    assert evidence["snapshot_unchanged"] is not tamper
+    assert seen == ([False] if tamper else [False, True])
+    assert bool(code) is tamper
+    assert not (repo / "gen/parser.py").exists()
+    assert (repo / "parser.g4").read_bytes() == b"grammar"

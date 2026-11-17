@@ -17,12 +17,12 @@ from time import monotonic
 from benchmark.p0_meter import (
     BatchStopped, GLOBAL_LIMIT, Ledger, MAX_RUNS, MeteredClient, PRICES, RUN_LIMIT, summarize_calls,
 )
-from benchmark.protocol import canonical_hash, file_sha256
+from benchmark.protocol import canonical_hash, file_sha256, sha256_bytes
 from core.audit import TaskStore
 from core.candidate import candidate, git_run, plan_paths
 from core.client import make_client
 from core.sandbox import DockerLimits, DockerSandbox, DockerUnavailable
-from core.verification import verify_public
+from core.verification import PublicPreparation, verify_public
 from core.workflow import IssueToPRWorkflow
 from issue_to_pr import IssueToPRService, PlanningUnavailable
 
@@ -31,8 +31,17 @@ MODEL = "deepseek-flash"
 LIMITS = DockerLimits(cpus=2.0, memory="2g", pids=256, timeout=300)
 DOCKER_PROBE_TIMEOUT = 30
 PUBLIC_TEST_TIMEOUT = 180
+# Deliberately larger than the Flash input context plus maximum output.
+INTERRUPTED_CALL_RESERVE = 2_000_000
 PUBLIC_FIELDS = {"instance_id", "repo", "base_commit", "issue", "snapshot_sha256", "image_id"}
 IDENTITY = re.compile(r"[\w.-]+__[\w.-]+-\d+", re.ASCII)
+# Existing public tests for the component named in the issue. These do not
+# select, replace, or expose the evaluator's frozen hidden selectors.
+CALIBRATION_PUBLIC_PATHS = {
+    "facebookresearch__hydra-1791": ("tests/defaults_list/test_defaults_list.py",),
+    "iterative__dvc-4185": ("tests/unit/dependency/test_params.py",),
+    "pydantic__pydantic-8977": ("tests/test_validate_call.py",),
+}
 
 
 def write_json(path, value):
@@ -89,6 +98,16 @@ def isolated_git():
     os.environ["GIT_CONFIG_GLOBAL"] = os.devnull
 
 
+def public_preparation(row):
+    if row.get("repo") == "facebookresearch/hydra":
+        return PublicPreparation(("python", "setup.py", "antlr"), "hydra/grammar/gen")
+    return None
+
+
+def public_test_paths(row):
+    return list(CALIBRATION_PUBLIC_PATHS.get(row["instance_id"], ()))
+
+
 def preflight(bundle, output, rows, digest, *, diagnostic=False):
     """Validate the product's public baseline without a model or private data."""
     evidence = []
@@ -112,9 +131,12 @@ def preflight(bundle, output, rows, digest, *, diagnostic=False):
                 if probe.exit_code != 0:
                     raise DockerUnavailable(f"Sandbox Python probe failed: {probe.output}")
                 patch = candidate(context.workspace, context.base_commit)
+                test_paths = public_test_paths(row)
+                if any(not (context.workspace / path).is_file() for path in test_paths):
+                    raise ValueError("Configured public calibration test is absent from the base")
                 code, report, verification = verify_public(
-                    context.workspace, [], sandbox, base_commit=context.base_commit, expected_tree=patch.tree,
-                    timeout=PUBLIC_TEST_TIMEOUT,
+                    context.workspace, test_paths, sandbox, base_commit=context.base_commit, expected_tree=patch.tree,
+                    timeout=PUBLIC_TEST_TIMEOUT, preparation=public_preparation(row),
                 )
                 intact = verification.get("snapshot_unchanged") is True
                 check.update(ready=intact and (code == 0 or diagnostic), public_tests_passed=code == 0,
@@ -165,8 +187,17 @@ def run_product(row, snapshot, directory, ledger, client, sandbox, protocol):
             trace.write(json.dumps(event, ensure_ascii=False) + "\n")
             trace.flush()
 
+        prep = public_preparation(row)
+        test_paths = public_test_paths(row)
+        profile = None
+        if prep or test_paths:
+            def profile(_repo_path):
+                return {"sandbox": sandbox, "test_paths": test_paths, "pythonpath": (".",),
+                        "load_conftest": True, "preparation": prep}
+
         service = IssueToPRService(workflow, metered, model=MODEL, sandbox=sandbox, trace=record,
-                                   public_verification_timeout=PUBLIC_TEST_TIMEOUT)
+                                   public_verification_timeout=PUBLIC_TEST_TIMEOUT,
+                                   verification_profile=profile)
         try:
             base = directory / "base"
             make_base(snapshot, base)
@@ -273,25 +304,67 @@ def protocol(bundle):
         "run_token_limit": RUN_LIMIT, "global_token_limit": GLOBAL_LIMIT,
         "docker_probe_timeout": DOCKER_PROBE_TIMEOUT, "public_test_timeout": PUBLIC_TEST_TIMEOUT,
         "max_calibration_runs": MAX_RUNS, "public_manifest": file_sha256(bundle / "tasks.json"),
+        "calibration_public_paths": CALIBRATION_PUBLIC_PATHS,
         "code": {path: file_sha256(ROOT / path) for path in files},
         "head": git_run(ROOT, ["rev-parse", "HEAD"]).stdout.strip(),
     }
 
 
-def historical_usage(path):
+def _prior_budget(db):
+    columns = {row[1] for row in db.execute("PRAGMA table_info(prior_budget)")}
+    if not columns:
+        return 0, 0
+    reserved = "coalesce(sum(reserved_tokens), 0)" if "reserved_tokens" in columns else "0"
+    return tuple(db.execute(f"SELECT coalesce(sum(tokens), 0), {reserved} FROM prior_budget").fetchone())
+
+
+def historical_usage(path, pause_summary=None):
     """Carry earlier settled usage into a new protocol without merging scores."""
     checksum = file_sha256(path)
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        db.row_factory = sqlite3.Row
         db.execute("BEGIN")
-        if (db.execute("SELECT 1 FROM runs WHERE result IS NULL").fetchone()
-                or db.execute("SELECT 1 FROM calls WHERE tokens IS NULL").fetchone()):
-            raise BatchStopped("Previous ledger has unresolved runs or charges")
+        runs = [dict(row) for row in db.execute("SELECT id, result IS NOT NULL AS done FROM runs ORDER BY rowid")]
+        unsettled = [dict(row) for row in db.execute(
+            "SELECT id, run_id, stage, status, started_at FROM calls WHERE tokens IS NULL ORDER BY id"
+        )]
         tokens = db.execute("SELECT coalesce(sum(tokens), 0) FROM calls").fetchone()[0]
-        if db.execute("SELECT 1 FROM sqlite_master WHERE name='prior_budget'").fetchone():
-            tokens += db.execute("SELECT coalesce(sum(tokens), 0) FROM prior_budget").fetchone()[0]
+        prior, reserved = _prior_budget(db)
+    interrupted = {row["id"] for row in runs if not row["done"]}
+    evidence = None
+    if interrupted or unsettled:
+        if pause_summary is None:
+            raise BatchStopped("Previous ledger has unresolved runs or charges")
+        raw = pause_summary.read_bytes()
+        summary = json.loads(raw)
+        if (summary.get("paused_by_user") is not True or summary.get("runs") != runs
+                or summary.get("unsettled_calls") != unsettled
+                or summary.get("usage", {}).get("known_tokens") != tokens
+                or len(interrupted) != 1 or len(unsettled) > 1
+                or any(row["status"] != "pending" or row["run_id"] not in interrupted for row in unsettled)):
+            raise BatchStopped("Pause evidence does not match the interrupted ledger")
+        reserved += INTERRUPTED_CALL_RESERVE * len(unsettled)
+        evidence = sha256_bytes(raw)
     if checksum != file_sha256(path):
         raise BatchStopped("Previous ledger changed while reading")
-    return {"ledger_sha256": checksum, "tokens": tokens}
+    result = {"ledger_sha256": checksum, "tokens": tokens + prior, "reserved_tokens": reserved}
+    if evidence is not None:
+        result["pause_summary_sha256"] = evidence
+    return result
+
+
+def usage_summary(path):
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("BEGIN")
+        calls = [dict(row) for row in db.execute("SELECT * FROM calls ORDER BY id")]
+        prior, reserved = _prior_budget(db)
+    summary = summarize_calls(calls)
+    confirmed = summary["known_tokens"] + prior
+    return {"batch": summary, "prior_tokens": prior, "reserved_prior_tokens": reserved,
+            "campaign_known_tokens": confirmed, "campaign_budget_tokens": confirmed + reserved,
+            "by_stage": {stage: summarize_calls(row for row in calls if row["stage"] == stage)
+                         for stage in ("planner", "coder", "reviewer")}}
 
 
 def main():
@@ -304,19 +377,15 @@ def main():
     parser.add_argument("--diagnostic", action="store_true",
                         help="Permit public test failure in calibration after Git, Docker and integrity probes")
     parser.add_argument("--prior-ledger", type=Path, help="Carry the preceding protocol's recorded charges into the batch cap")
+    parser.add_argument("--prior-pause-summary", type=Path,
+                        help="Reserve for the unresolved request in an explicitly stopped previous run")
     parser.add_argument("--summarize", action="store_true", help="Recompute usage from saved call ledger")
     args = parser.parse_args()
     if args.summarize:
         path = args.output / "batch.sqlite3"
         if not path.is_file():
             parser.error("No saved batch ledger")
-        ledger = Ledger(path)
-        calls = ledger.calls()
-        summary = summarize_calls(calls)
-        print(json.dumps({"batch": summary, "prior_tokens": ledger.prior_tokens(),
-                          "campaign_known_tokens": summary["known_tokens"] + ledger.prior_tokens(), "by_stage": {
-            stage: summarize_calls(row for row in calls if row["stage"] == stage)
-            for stage in ("planner", "coder", "reviewer")}}, indent=2))
+        print(json.dumps(usage_summary(path), indent=2))
         return
     if not 1 <= args.limit <= MAX_RUNS:
         parser.error("limit must be 1–6")
@@ -326,7 +395,9 @@ def main():
     rows = load_public(bundle)
     definition = protocol(bundle)
     definition["preflight_policy"] = "diagnostic" if args.diagnostic else "strict"
-    prior = historical_usage(args.prior_ledger) if args.prior_ledger else None
+    if args.prior_pause_summary and not args.prior_ledger:
+        parser.error("--prior-pause-summary requires --prior-ledger")
+    prior = historical_usage(args.prior_ledger, args.prior_pause_summary) if args.prior_ledger else None
     if prior is not None:
         definition["prior_usage"] = prior
     digest = canonical_hash(definition)
@@ -341,7 +412,7 @@ def main():
         return
     ledger = Ledger(output / "batch.sqlite3")
     if prior is not None:
-        ledger.reserve_prior_usage(prior["ledger_sha256"], prior["tokens"])
+        ledger.reserve_prior_usage(prior["ledger_sha256"], prior["tokens"], prior["reserved_tokens"])
     # Check all selected images before the first paid call.
     for row in rows[:args.limit]:
         sandbox = DockerSandbox(row["image_id"], limits=LIMITS, probe_timeout=DOCKER_PROBE_TIMEOUT)

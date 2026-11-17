@@ -8,12 +8,13 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 
-def git_run(repo, args, *, check=True, env=None, timeout=30):
+def git_run(repo, args, *, check=True, env=None, timeout=30, binary=False):
     settings = dict(os.environ if env is None else env)
     settings.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never")
+    output = {} if binary else {"text": True, "encoding": "utf-8", "errors": "replace"}
     return subprocess.run(
         ["git", "-C", str(repo), *args], check=check, capture_output=True,
-        text=True, encoding="utf-8", errors="replace", timeout=timeout, env=settings,
+        timeout=timeout, env=settings, **output,
     )
 
 
@@ -42,8 +43,11 @@ def candidate(repo: Path, base: str, *, snapshot: Path | None = None) -> Candida
 
 
 def committed_diff(repo: Path, base: str, tree: str) -> str:
-    return git_run(repo, ["diff", "--no-ext-diff", "--no-textconv", "--no-renames",
-                          "--binary", base, tree]).stdout.strip()
+    raw = git_run(repo, ["diff", "--no-ext-diff", "--no-textconv", "--no-renames",
+                         "--binary", base, tree], binary=True).stdout
+    # Text-mode capture normalizes CRLF payload lines. Trimming the result can
+    # remove required hunk context and the final line terminator.
+    return raw.decode("utf-8")
 
 
 def plan_paths(workspace: Path, files: list[str]) -> set[str]:

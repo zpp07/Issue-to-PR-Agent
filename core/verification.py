@@ -1,6 +1,7 @@
 """Freeze public validation input and check evidence outside the test process."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 import hashlib
 import json
 import os
@@ -14,6 +15,15 @@ import sys
 from tempfile import TemporaryDirectory
 
 from core.candidate import candidate
+
+
+@dataclass(frozen=True)
+class PublicPreparation:
+    """Trusted repository profile for generating public build artifacts."""
+
+    argv: tuple[str, ...]
+    output_directory: str
+    timeout: int = 120
 
 
 _HARNESS = r"""
@@ -149,10 +159,15 @@ def _manifest(workspace: Path, paths: list[str], gitlinks: dict[str, bytes],
     return digest.hexdigest(), present
 
 
+def _snapshot_entries(snapshot: Path) -> dict[str, int]:
+    return {path.relative_to(snapshot).as_posix(): path.lstat().st_mode
+            for path in snapshot.rglob("*")}
+
+
 def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
                   base_commit: str | None = None, expected_tree: str | None = None,
                   pythonpath: tuple[str, ...] = (".",), load_conftest: bool = True,
-                  timeout: int = 60) -> tuple[int, str, dict]:
+                  timeout: int = 60, preparation: PublicPreparation | None = None) -> tuple[int, str, dict]:
     """Report counts detect ordinary empty/aborted runs, not malicious pytest."""
     marker = f"PUBLIC_JUNIT_{secrets.token_hex(12)}="
     python = "python" if sandbox else sys.executable
@@ -163,6 +178,7 @@ def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
     argv = [python, "-I", "-B", "-c", harness, marker, *test_paths]
     paths = _paths(workspace)
     gitlinks = _gitlinks(workspace)
+    preparation_evidence = None
     with TemporaryDirectory(prefix="issue-to-pr-verify-") as directory:
         snapshot = Path(directory).resolve()
         # The Docker runner's unprivileged UID needs to traverse this directory.
@@ -176,6 +192,40 @@ def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
             return 1, "公开验证快照与候选 Git tree 不一致", {
                 "snapshot_sha256": before, "snapshot_unchanged": False,
             }
+        prepared_paths = paths
+        expected_snapshot = (before, present)
+        if preparation:
+            if sandbox is None:
+                raise ValueError("公开验证准备仅支持 Docker")
+            prefix = Path(preparation.output_directory).as_posix()
+            if (prefix != preparation.output_directory or any(part in {"", ".", "..", ".git"}
+                    or ":" in part or "\\" in part for part in prefix.lower().split("/"))):
+                raise ValueError("公开验证准备路径不安全")
+            entries = _snapshot_entries(snapshot)
+            result = sandbox.run(snapshot, preparation.argv, workdir=snapshot,
+                                 read_only_workspace=False, timeout=preparation.timeout)
+            after = _snapshot_entries(snapshot)
+            added = sorted(set(after) - set(entries))
+            try:
+                intact = (all(after.get(path) == mode for path, mode in entries.items())
+                          and (before, present) == _manifest(snapshot, paths, gitlinks)
+                          and all((path == prefix or path.startswith(prefix + "/"))
+                                  and (stat.S_ISREG(after[path]) or stat.S_ISDIR(after[path]))
+                                  for path in added))
+            except (OSError, RuntimeError, ValueError):
+                intact = False
+            preparation_evidence = {
+                "argv": list(preparation.argv), "image_id": result.image_id,
+                "exit_code": result.exit_code, "generated_paths": added, "output": result.output,
+            }
+            if result.exit_code or not intact:
+                return result.exit_code or 1, result.output, {
+                    "snapshot_sha256": before, "snapshot_unchanged": intact,
+                    "preparation": preparation_evidence,
+                }
+            prepared_paths = sorted(set(paths) | {path for path in added if stat.S_ISREG(after[path])})
+            expected_snapshot = _manifest(snapshot, prepared_paths, gitlinks)
+        expected_entries = _snapshot_entries(snapshot)
         if sandbox:
             result = sandbox.run(snapshot, argv, workdir=snapshot, read_only_workspace=True, timeout=timeout)
             code, output = result.exit_code, result.output
@@ -188,18 +238,15 @@ def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
             except subprocess.TimeoutExpired:
                 code, output = 124, "可信本地验证超时"
             image_id = None
-        snapshot_paths = sorted(
-            relative for path in snapshot.rglob("*")
-            if (relative := path.relative_to(snapshot).as_posix()) in gitlinks
-            or path.is_file() or path.is_symlink()
-        )
         try:
-            unchanged = (snapshot_paths == present
-                         and (before, present) == _manifest(snapshot, paths, gitlinks)
+            unchanged = (_snapshot_entries(snapshot) == expected_entries
+                         and expected_snapshot == _manifest(snapshot, prepared_paths, gitlinks)
                          and paths == _paths(workspace)
                          and gitlinks == _gitlinks(workspace)
                          and (before, present) == _manifest(workspace, paths, gitlinks))
         except (OSError, RuntimeError, ValueError):
+            unchanged = False
+        if preparation_evidence and preparation_evidence["image_id"] != image_id:
             unchanged = False
     matches = [line[len(marker):] for line in output.splitlines() if line.startswith(marker)]
     try:
@@ -213,4 +260,7 @@ def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
     evidence = {"selected_paths": test_paths, "snapshot_sha256": before, "snapshot_unchanged": unchanged,
                 "junit": counts if valid else None, "runner_image_id": image_id,
                 "execution_mode": "docker" if sandbox else "trusted_local"}
+    if preparation_evidence:
+        evidence["preparation"] = preparation_evidence
+        evidence["prepared_snapshot_sha256"] = expected_snapshot[0]
     return code or (0 if unchanged and valid else 1), output or "(无测试输出)", evidence

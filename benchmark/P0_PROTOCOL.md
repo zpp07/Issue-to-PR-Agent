@@ -104,3 +104,36 @@ Keep the public, private and result directories disjoint. Before spending verify
 the exact input attestations, provider endpoint and frozen protocol. Keep the
 SQLite ledger, JSON results, traces, test reports and diffs for independent
 recomputation. Never enable a host execution fallback.
+
+## 2026-11-17 calibration protocol revision
+
+The three historical calibration cases now use the public component paths
+listed in `product_runner.CALIBRATION_PUBLIC_PATHS`. The paths correspond
+to the public Issue areas (Hydra defaults, DVC parameter dependencies, and
+Pydantic validate_call) and point to pre-existing base tests. They apply to
+both preflight and production candidate verification. This scope is smaller
+than a full upstream test suite and is not the independent score. Archive
+the earlier whole-suite timeouts and collection errors. Never use hidden
+selectors or substitute these checks for the private fail-to-pass and
+pass-to-pass tests.
+
+The Hydra profile generates ANTLR artifacts in a disposable Docker snapshot
+before verification. Preparation may only add ordinary files or directories
+within `hydra/grammar/gen`. Original snapshot bytes and modes are checked
+after preparation. The test phase runs in the same pinned image with the
+prepared snapshot mounted read-only and checks its digest afterwards.
+
+New diffs retain Git's line endings and trailing context. Existing approvals
+remain bound to their stored digest. If an old artifact no longer matches the
+current serialization, it must be revalidated and approved as a new artifact.
+A recovery score for an archived candidate must record original and
+reconstructed digests separately, with the candidate tree as provenance.
+
+For a deliberately stopped runner, prefer actual provider usage if it can be
+recovered. If the original runner is stopped and the single pending request
+matches the exact pause record, `--prior-ledger` plus
+`--prior-pause-summary` carries confirmed usage and a conservative 2M token
+reserve into the next ledger. It does not modify the previous ledger or
+claim the reserved amount was billed. Unexplained usage loss still blocks
+progress. Only use `--diagnostic` for limited calibration, and keep its
+results separate from strict runs.

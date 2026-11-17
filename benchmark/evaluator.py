@@ -44,8 +44,12 @@ def run_tests(case, snapshot, scratch, sandbox, patch=None, evidence_path=None,
         workspace = Path(directory) / "workspace"
         shutil.copytree(snapshot, workspace)
         if patch:
-            _apply(workspace, patch)
-            snapshot_digest(workspace)  # reject unexpected links or Git metadata
+            try:
+                _apply(workspace, patch)
+                snapshot_digest(workspace)  # reject unexpected links or Git metadata
+            except (RuntimeError, ValueError) as exc:
+                return {"outcome": "candidate_apply_failed", "resolved": False,
+                        "error": str(exc), "tests": {}}
         _apply(workspace, case.test_patch)
         _prepare_fixture_bridge(case, workspace)
         records = {}

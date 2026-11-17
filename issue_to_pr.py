@@ -262,6 +262,8 @@ class IssueToPRService:
             verification_options.update({
                 "pythonpath": profile["pythonpath"], "load_conftest": profile["load_conftest"],
             })
+            if "preparation" in profile:
+                verification_options["preparation"] = profile["preparation"]
         tested = None
         approved_plan = self.workflow.store.latest_artifact(task_id, "plan")
         task_text = self._task_with_memory(task_id, task["issue"])
