@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 from benchmark.evaluator import public_issue, run_tests
 from benchmark.product_runner import (
-    LIMITS, isolated_git, make_base, public_preparation, snapshot_digest, verify_image, write_json,
+    LIMITS, isolated_git, make_base, public_preparation, public_test_file, snapshot_digest, verify_image, write_json,
 )
 from benchmark.protocol import canonical_hash, file_sha256
 from benchmark.real_cases import read_jsonl, write_jsonl
@@ -25,23 +25,24 @@ PYDANTIC = "issue-to-pr-pydantic:p0-nightly"
 HYDRA = "issue-to-pr-hydra:phase45"
 SHORTLIST = (
     ("iterative__dvc-4166", DVC, "tests/unit/test_ignore.py"),
-    ("pydantic__pydantic-9066", PYDANTIC, "tests/test_json_schema.py"),
+    ("pydantic__pydantic-9066", PYDANTIC, "tests/test_json_schema.py::test_ipv4address_type"),
     ("iterative__dvc-4125", DVC, "tests/unit/test_ignore.py"),
     ("facebookresearch__hydra-1551", HYDRA, "tests/defaults_list/test_defaults_list.py"),
     ("pydantic__pydantic-8793", PYDANTIC, "tests/test_json_schema.py"),
 )
 
 
-def admit(root, cache, target):
+def admit(root, cache, target, only=None):
     public, private = root / "public", root / "private"
     public.mkdir(parents=True, exist_ok=False)
     private.mkdir()
     cases = {case.instance_id: case for case in read_jsonl(cache / "swegym_lite.jsonl")}
-    write_json(root / "shortlist.json", {"arm": "A", "target": target, "selected_in_order": SHORTLIST})
-    write_jsonl([cases[name] for name, _, _ in SHORTLIST], private / "cases.jsonl")
+    shortlist = [item for item in SHORTLIST if only is None or item[0] == only]
+    write_json(root / "shortlist.json", {"arm": "A", "target": target, "selected_in_order": shortlist})
+    write_jsonl([cases[name] for name, _, _ in shortlist], private / "cases.jsonl")
     history, rows, attestations = [], [], []
     isolated_git()
-    for name, image, public_path in SHORTLIST:
+    for name, image, public_path in shortlist:
         case = cases[name]
         snapshot = public / "snapshots" / name
         record = {"id": name, "ready": False}
@@ -49,7 +50,7 @@ def admit(root, cache, target):
             archive = snapshot_directory(cache, case).with_suffix(".zip")
             extract_archive(archive, snapshot)
             digest = snapshot_digest(snapshot)
-            if not (snapshot / public_path).is_file():
+            if not (snapshot / public_test_file(public_path)).is_file():
                 raise ValueError(f"Public component test does not exist: {public_path}")
             image_id = verify_image(image, DockerSandbox(image, limits=LIMITS, probe_timeout=30))
             sandbox = DockerSandbox(image_id, limits=LIMITS, probe_timeout=30)
@@ -109,8 +110,9 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--cache", type=Path, default=Path(".local/real_benchmark"))
     parser.add_argument("--target", type=int, choices=range(1, 5), default=3)
+    parser.add_argument("--only", choices=[item[0] for item in SHORTLIST])
     args = parser.parse_args()
-    admit(args.output.resolve(), args.cache.resolve(), args.target)
+    admit(args.output.resolve(), args.cache.resolve(), args.target, args.only)
 
 
 if __name__ == "__main__":

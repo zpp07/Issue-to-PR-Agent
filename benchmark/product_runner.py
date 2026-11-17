@@ -109,6 +109,10 @@ def public_test_paths(row):
     return list(row.get("public_test_paths", CALIBRATION_PUBLIC_PATHS.get(row["instance_id"], ())))
 
 
+def public_test_file(selector):
+    return selector.split("::", 1)[0]
+
+
 def preflight(bundle, output, rows, digest, *, diagnostic=False):
     """Validate the product's public baseline without a model or private data."""
     evidence = []
@@ -133,7 +137,7 @@ def preflight(bundle, output, rows, digest, *, diagnostic=False):
                     raise DockerUnavailable(f"Sandbox Python probe failed: {probe.output}")
                 patch = candidate(context.workspace, context.base_commit)
                 test_paths = public_test_paths(row)
-                if any(not (context.workspace / path).is_file() for path in test_paths):
+                if any(not (context.workspace / public_test_file(path)).is_file() for path in test_paths):
                     raise ValueError("Configured public calibration test is absent from the base")
                 code, report, verification = verify_public(
                     context.workspace, test_paths, sandbox, base_commit=context.base_commit, expected_tree=patch.tree,
@@ -293,9 +297,9 @@ def load_public(bundle):
         if "public_test_paths" in row:
             paths = row["public_test_paths"]
             if not isinstance(paths, list) or not paths or not all(
-                isinstance(path, str) and re.fullmatch(r"[\w./-]+\.py", path)
-                and not any(part in {"", ".", "..", ".git"} for part in path.split("/"))
-                and (bundle / "snapshots" / row["instance_id"] / path).is_file()
+                isinstance(path, str) and re.fullmatch(r"[\w./-]+\.py(?:::[\w]+)?", path)
+                and not any(part in {"", ".", "..", ".git"} for part in public_test_file(path).split("/"))
+                and (bundle / "snapshots" / row["instance_id"] / public_test_file(path)).is_file()
                 for path in paths
             ):
                 raise ValueError("Invalid public test paths in runner task")
