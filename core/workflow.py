@@ -15,7 +15,7 @@ from weakref import WeakValueDictionary
 
 from core.audit import TaskStore
 from core.candidate import candidate, git_run, plan_paths
-from core.github import GitHubAPI, GitHubDraftPRPublisher, validate_branch, validate_repository
+from core.github import GitHubAPI, GitHubDraftPRPublisher, validate_branch, validate_fork, validate_repository
 from core.memory import TaskMemory
 from core.policy import CommandPolicy
 from core.tools import ToolResult, make_executor
@@ -263,6 +263,7 @@ class IssueToPRWorkflow:
         self, task_id: str, *, repository: str, base_branch: str,
         head_branch: str, title: str, body: str | None = None,
         remote: str = "origin", commit_message: str | None = None,
+        fork_repository: str | None = None,
     ) -> dict[str, Any]:
         """Freeze an exact publication request without changing Git or GitHub state."""
         task = self.store.task(task_id)
@@ -322,6 +323,8 @@ class IssueToPRWorkflow:
             "candidate_tree": patch.tree,
             "test_report_sha256": review["test_report_sha256"],
         }
+        if fork_repository is not None:
+            request["fork_repository"] = validate_fork(repository, fork_repository)
         request_hash = _digest(request)
         self.store.complete_operation(
             task_id, task["status"], "awaiting_publish_approval",
@@ -371,6 +374,8 @@ class IssueToPRWorkflow:
         if not self.store.is_approved(task_id, "publish", request_hash):
             raise RuntimeError("当前 Draft PR 请求没有有效发布审批")
         request = json.loads(artifact["content"])
+        if _digest(request) != request_hash:
+            raise ValueError("发布请求内容已变化，拒绝复用审批")
         if request.get("draft") is not True:
             raise ValueError("只允许创建 Draft PR")
         patch = candidate(Path(task["workspace_path"]), task["base_commit"])

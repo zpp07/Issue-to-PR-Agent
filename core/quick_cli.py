@@ -223,6 +223,9 @@ def build_parser():
     from core import quick_batch
     quick_batch.register(subs, cmd, positive)
     subs.add_parser("chat", help="交互式终端")
+    doctor = subs.add_parser("doctor", help="检查本地修复条件，不调用模型")
+    doctor.add_argument("--json", action="store_true")
+    doctor.add_argument("--output", type=Path, default=Path(".local/issue2pr"))
     return parser
 
 
@@ -234,6 +237,12 @@ def main(argv=None):
         from core.interactive import terminal
         return terminal()
     args = parser.parse_args(argv)
+    if args.command in ("scan","batch","fix"):
+        from core.client import _load_env
+        _load_env()
+    if args.command == "doctor":
+        from core.quick_doctor import run
+        return run(args)
     if args.command != "fix":
         try:
             return quick_batch.run(args, run_one, issue_ref)

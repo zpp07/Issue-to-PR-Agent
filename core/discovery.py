@@ -21,7 +21,7 @@ def repository_name(value: str) -> str:
     return name
 
 
-def recommend_issues(github, repository: str) -> list[dict]:
+def recommend_issues(github, repository: str, *, limit=5) -> list[dict]:
     repository = repository_name(repository)
     ranked = []
     for issue in github.list_open_issues(repository):
@@ -48,7 +48,7 @@ def recommend_issues(github, repository: str) -> list[dict]:
                                    "url": f"https://github.com/{repository}/issues/{issue['number']}",
                                    "excerpt": body[:450], "reasons": reasons}))
     ranked.sort(key=lambda item: (-item[0], item[1]["number"]))
-    return [issue for _, issue in ranked[:5]]
+    return [issue for _, issue in ranked[:limit]]
 
 
 def clone_public_repository(repository: str, directory: Path, *, timeout: int = 30, env=None) -> Path:

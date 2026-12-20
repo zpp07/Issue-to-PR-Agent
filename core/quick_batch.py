@@ -1,16 +1,19 @@
 """Sequential local batches. An existing claim is never automatically re-executed."""
 import json
+import sys
 import html
 from pathlib import Path
 from types import SimpleNamespace
 
-from core.discovery import recommend_issues, repository_name
+from core.contribution import shortlist
+from core.discovery import repository_name
 from core.github import GitHubAPI
 
 
 def register(subs, parent, positive):
     scan = subs.add_parser("scan", help="筛选公开 Issue")
     scan.add_argument("repo")
+    scan.add_argument("--no-pr", action="store_true", help="只显示搜索完整且未发现 PR 正文引用的候选")
     batch = subs.add_parser("batch", parents=[parent], add_help=False, help="批量生成本地候选")
     batch.add_argument("--limit", type=positive, default=3)
     batch.add_argument("--from-json", type=Path, help="GitHub Issue 快照数组")
@@ -66,7 +69,9 @@ def report(folder, queue):
 
 def run(args, run_one, issue_ref):
     if args.command == "scan":
-        result = recommend_issues(GitHubAPI.from_env(), repository_name(args.repo))
+        result = shortlist(GitHubAPI.from_env(), args.repo, strict=args.no_pr)
+        if args.no_pr and not result:
+            print("本轮没有可确认的候选。去掉 --no-pr 查看 PR 和查询状态。", file=sys.stderr)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     resume = args.command == "resume"
@@ -86,8 +91,10 @@ def run(args, run_one, issue_ref):
             queue = json.loads(args.from_json.read_text(encoding="utf-8-sig"))[:args.limit]
         else:
             api = GitHubAPI.from_env()
-            queue = [api.get_issue(repo, item["number"])
-                     for item in recommend_issues(api, repo)[:args.limit]]
+            picks = shortlist(api, repo, min(5, args.limit), strict=True)
+            if not picks:
+                raise ValueError("没有通过 PR 预筛的候选，请用 scan 核查。未启动模型")
+            queue = [api.get_issue(repo, item["number"]) for item in picks]
         folder = args.output.resolve()
         spec = dict(options=vars(args), issues=queue)
     repo = repository_name(args.url)

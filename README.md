@@ -44,6 +44,8 @@ python -m pip install -e .
 issue2pr scan mahmoud/boltons
 ```
 
+想减少重复贡献，可用 `issue2pr scan mahmoud/boltons --no-pr` 只看尚未检索到 PR 正文引用的候选。运行 `issue2pr doctor` 可检查 Git、Docker Linux 引擎、输出盘和密钥配置。两者均不调用模型。
+
 **想边聊边选？** 运行 `issue2pr`，在终端里输入以下命令。用 `@2` 指向列表第二项，用 `#2` 指向仓库的 2 号 Issue。
 
 ```text
@@ -80,7 +82,7 @@ issue2pr fix https://github.com/mahmoud/boltons/issues/896 --reproduce --adaptiv
 - `--reproduce` 在规划前冻结复现用例，要求它在基线失败、在候选上通过。`--adaptive` 根据验证结果和变更规模调整审查路径。
 - 默认先展示计划。快速模式保护已有测试，仅接受受限的 Python 改动。依赖无法满足、测试无法收集或复现失败时，先查看报告。
 
-批量处理、费用计算、会话恢复及验证等级见 [CLI 手册](docs/QUICK_FIX.md)。
+批量处理、费用计算、会话恢复及验证等级见 [CLI 手册](docs/QUICK_FIX.md)。如需在个人 Fork 上创建分支，请在修复前阅读 [Fork 贡献流程](docs/QUICK_FIX.md#fork-贡献流程)。
 
 </details>
 
@@ -116,7 +118,7 @@ python service_http.py --open --fake-publisher
 
 **Reviewer 值得多少成本？** 24 题配对对照中，原流程与关闭 Reviewer 的流程均有 **11/24** 通过独立验收，但有 4 题变好、4 题变差。关闭组已确认的 Token 用量少约 **33%**。两组首轮候选和修订机会不同，部分调用用量缺失，无法据此断言 Reviewer 没有价值。
 
-[逐题来源与基线](benchmark/reports/正式27题来源核对表.md) · [27 题评分明细](benchmark/reports/failure_attribution_27_zh.md) · [Reviewer 对照](benchmark/reports/p0_reviewer_comparison_zh.md) · [早期 E2 实验](benchmark/real/experiments/E2_REPORT.md)
+[逐题来源与基线](benchmark/reports/正式27题来源核对表.md) · [27 题评分明细](benchmark/reports/failure_attribution_27_zh.md) · [Reviewer 对照](benchmark/reports/p0_reviewer_comparison_zh.md) · [22 个固定候选的离线策略回放](docs/REVIEW_ROUTING.md) · [English research note](docs/REVIEW_ROUTING_EN.md) · [早期 E2 实验](benchmark/real/experiments/E2_REPORT.md)
 
 <a id="source"></a>
 
@@ -130,6 +132,6 @@ python service_http.py --open --fake-publisher
 | **审批与发布** | 审批后补丁变了怎么办？ | [工作流](core/workflow.py) 将候选、测试报告摘要绑定到审批对象。[发布器](core/github.py) 再次检查提交内容和远端，内容漂移时拒绝沿用旧审批。 |
 | **独立评测** | 产品验证与隐藏验收如何隔离？ | [Runner](benchmark/product_runner.py) 驱动产品链路，[Evaluator](benchmark/evaluator.py) 单独评分。模型生成的公开复现用例不计作独立验收。 |
 
-> 默认只在本地生成候选，结束后清理临时工作区。真实 Draft PR 需要预先保留工作区、拥有同仓库写权限，并分别确认变更和发布请求。外部贡献者可下载补丁，在自己的 fork 中审阅和提交。
+> 默认只在本地生成候选，结束后清理临时工作区。真实 Draft PR 需要预先保留工作区、确认变更和发布请求。支持同仓库分支和已有的个人 Fork。Fork 发布经过离线替身测试，尚未向真实上游提交。
 
 [开发与实验沿革](docs/PROJECT_HISTORY.md) · [反馈问题](https://github.com/zpp07/Issue-to-PR-Agent/issues)

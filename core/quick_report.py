@@ -76,12 +76,16 @@ def draft(folder):
             f"Patch SHA-256: {data['diff_sha256']}\n\nAI-assisted change. Please review before merging.")
 
 
-def publish(folder, base, confirm, publisher=None):
+def publish(folder, base, confirm, publisher=None, *, fork=None):
     from core.quick_cli import issue_ref
+    from core.github import validate_branch, validate_fork
     data = result(folder)
     if not data.get("retained") or not (folder / "checkout").is_dir():
         raise ValueError("临时工作区已清理。可用 /pr 查看草稿，新任务先 /keep on")
     repo, n = issue_ref(data["issue"])
+    base = validate_branch(base)
+    if fork is not None:
+        fork = validate_fork(repo, fork)
     body = draft(folder)
     tid = data["task_id"]
     store = TaskStore(folder / "audit.sqlite3")
@@ -102,13 +106,16 @@ def publish(folder, base, confirm, publisher=None):
         flow.approve_diff(tid, review["sha256"], "local-user", "approved")
     if store.task(tid)["status"] in {"approved_for_pr", "publish_rejected"}:
         flow.prepare_draft_pr(tid, repository=repo, base_branch=base, head_branch=f"fix-{n}-{tid[:8]}",
-                              title=f"Fix #{n} " + " ".join(data.get("title","").split())[:180], body=body)
+                              title=f"Fix #{n} " + " ".join(data.get("title","").split())[:180],
+                              body=body, fork_repository=fork)
     req = store.latest_artifact(tid, "draft_pr_request")
     obj = json.loads(req["content"])
     if (_digest(obj) != req["sha256"] or obj["repository"] != repo or obj["base_branch"] != base
+            or obj.get("fork_repository") != fork
             or obj["diff_review_sha256"] != review["sha256"]):
         raise ValueError("发布请求与所选目标不符")
-    if not confirm(req["content"], "publish " + req["sha256"][:12]):
+    preview = f"推送 {fork or repo}:{obj['head_branch']} → 创建 Draft PR 到 {repo}:{base}\n"
+    if not confirm(preview + req["content"], "publish " + req["sha256"][:12]):
         return "未发布"
     if store.task(tid)["status"] == "awaiting_publish_approval":
         flow.approve_publish(tid, req["sha256"], "local-user", "approved")

@@ -47,6 +47,23 @@ def validate_branch(branch: str) -> str:
     return branch
 
 
+def validate_fork(repository: str, fork: str) -> str:
+    fork = validate_repository(fork)
+    owner, name = fork.split("/")
+    if (not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]*", owner) or name == "."
+            or owner.lower() == repository.split("/")[0].lower()):
+        raise ValueError("需要不同于上游的个人 Fork，格式为 owner/repo")
+    return fork
+
+
+def _check_fork_pr(pr, repository, fork, branch):
+    head, base = pr.get("head") or {}, pr.get("base") or {}
+    if (head.get("ref") != branch
+            or (head.get("repo") or {}).get("full_name", "").lower() != fork.lower()
+            or (base.get("repo") or {}).get("full_name", "").lower() != repository.lower()):
+        raise GitHubError("Draft PR 来源或目标仓库与审批不一致")
+
+
 def repository_from_remote(remote_url: str) -> str:
     value = remote_url.strip()
     if value.startswith("git@github.com:"):
@@ -74,6 +91,19 @@ class GitHubAPI:
     def require_write_auth(self) -> None:
         if not self._token:
             raise GitHubError("创建 Draft PR 需要通过环境变量 GITHUB_TOKEN 提供 token")
+
+    def verify_fork(self, repository: str, fork: str) -> None:
+        self.require_write_auth()
+        repository = validate_repository(repository)
+        fork = validate_fork(repository, fork)
+        user = self._request("GET", "/user")
+        info = self._request("GET", f"/repos/{fork}")
+        if (not user.get("id") or user["id"] != info.get("owner", {}).get("id")
+                or info.get("full_name", "").lower() != fork.lower()
+                or info.get("fork") is not True or info.get("archived") is not False
+                or info.get("private") is not False
+                or (info.get("parent") or {}).get("full_name", "").lower() != repository.lower()):
+            raise GitHubError("请指定当前账号名下、直接派生自目标仓库的公开可用 Fork")
 
     def _request(self, method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
         data = json.dumps(payload).encode("utf-8") if payload is not None else None
@@ -151,15 +181,21 @@ class GitHubAPI:
         return result[0] if result else None
 
     def create_draft_pr(self, repository: str, *, title: str, body: str,
-                        head: str, base: str) -> dict[str, Any]:
+                        head: str, base: str, fork_repository: str | None = None) -> dict[str, Any]:
         self.require_write_auth()
         repository = validate_repository(repository)
+        source = head
+        if fork_repository is not None:
+            owner = validate_fork(repository, fork_repository).split("/")[0]
+            source = f"{owner}:{validate_branch(head)}"
         result = self._request("POST", f"/repos/{repository}/pulls", {
-            "title": title, "body": body, "head": head, "base": base, "draft": True,
+            "title": title, "body": body, "head": source, "base": base, "draft": True,
         })
         if result.get("draft") is not True:
             raise GitHubError("GitHub 未返回 draft=true，拒绝把结果视为已完成")
         actual_head, actual_base = result.get("head") or {}, result.get("base") or {}
+        if fork_repository is not None:
+            _check_fork_pr(result, repository, fork_repository, head)
         if actual_head.get("ref") != head or actual_base.get("ref") != base:
             raise GitHubError("GitHub 返回的 Draft PR 分支与请求不一致")
         return {
@@ -201,6 +237,19 @@ class GitHubDraftPRPublisher:
         push_urls = _git(repo, ["remote", "get-url", "--push", "--all", remote]).stdout.splitlines()
         if len(push_urls) != 1 or repository_from_remote(push_urls[0]).lower() != repository.lower():
             raise GitHubError("发布请求中的 repository 与 Git remote 不一致")
+        fork = request.get("fork_repository")
+        destination = push_urls[0]
+        if fork is not None:
+            fork = validate_fork(repository, fork)
+            self.api.verify_fork(repository, fork)
+            destination = f"https://github.com/{fork}.git"
+            # A literal push URL is still subject to Git's URL rewrite rules.
+            rules = _git(repo, ["config", "-z", "--get-regexp",
+                                r"^url\..*\.(pushinsteadof|insteadof)$"], check=False)
+            if rules.returncode not in (0, 1) or any(
+                    destination.startswith(rule.partition("\n")[2])
+                    for rule in rules.stdout.split("\0") if rule):
+                raise GitHubError("Fork 推送 URL 被重写，停止发布")
 
         head_commit = _git(repo, ["rev-parse", "HEAD"]).stdout.strip()
         branch_result = _git(repo, ["symbolic-ref", "--quiet", "--short", "HEAD"], check=False)
@@ -222,9 +271,11 @@ class GitHubDraftPRPublisher:
                 != expected_diff_sha256):
             raise GitHubError("commit 后 diff 与审批对象不一致")
 
-        owner = repository.split("/", 1)[0]
+        owner = (fork or repository).split("/", 1)[0]
         existing = self.api.find_open_pull(repository, owner, head_branch)
         if existing:
+            if fork is not None:
+                _check_fork_pr(existing, repository, fork, head_branch)
             if existing.get("draft") is not True:
                 raise GitHubError("相同分支已有非 Draft PR，拒绝复用")
             existing_base = (existing.get("base") or {}).get("ref")
@@ -245,10 +296,11 @@ class GitHubDraftPRPublisher:
                 "reused": True,
             }
         else:
-            _git(repo, ["push", push_urls[0], f"{head_commit}:refs/heads/{head_branch}"])
+            _git(repo, ["push", destination, f"{head_commit}:refs/heads/{head_branch}"])
             result = self.api.create_draft_pr(
                 repository, title=request["title"], body=request["body"],
                 head=head_branch, base=base_branch,
+                **({"fork_repository": fork} if fork is not None else {}),
             )
             if result.get("commit") != head_commit:
                 raise GitHubError("新建 Draft PR 的提交与已审批提交不一致")

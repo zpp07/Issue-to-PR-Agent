@@ -1,0 +1,69 @@
+{
+  "inputs_sha256": "4c1346def43de70b2bcf05bd87d7d3e48ea4352b561e105f89f47825075fabdb",
+  "results_sha256": "5673c196b4ea52c8517360bac6740a3905cb70c91dc33eedc22ec3a35035e4cf",
+  "labels_sha256": "3615c85aebc64d5314d5f895c273df5d4dcbb0d4b8ae31a78207a14b8552da8f",
+  "policy_sha256": "e428b4ea626471a17e73a66016b341d301d73d605b385621ba2f37268b823a3d",
+  "selection_sha256": "b0302af7d89639ab99bb3a2d1fee1bd73fd2e0c416022b616f9f9117af4dc787",
+  "instances": 17,
+  "selection": {
+    "ASPP__pelita-696/round-1": "baseline",
+    "12rambau__sepal_ui-411/round-1": "evidence",
+    "12rambau__sepal_ui-411/round-2": "evidence",
+    "allo-media__text2num-77/round-1": "baseline",
+    "pavdmyt__yaspin-111/round-1": "evidence",
+    "cloudevents__sdk-python-172/round-1": "evidence",
+    "coady__multimethod-26/round-1": "evidence",
+    "coady__multimethod-26/round-2": "evidence",
+    "espdev__csaps-3/round-1": "baseline",
+    "Ouranosinc__xclim-214/round-1": "evidence",
+    "ali-ramadhan__matplotloom-7/round-1": "baseline",
+    "amjith__fuzzyfinder-19/round-1": "evidence",
+    "johnsyweb__python_sparse_list-17/round-1": "baseline",
+    "coddingtonbear__python-measurement-41/round-1": "baseline",
+    "benmaier__binpacking-12/round-1": "evidence",
+    "hylang__hy-1294/round-1": "evidence",
+    "hylang__hy-1294/round-2": "evidence",
+    "hylang__hy-1294/round-3": "baseline",
+    "lovasoa__marshmallow_dataclass-121/round-1": "evidence",
+    "lovasoa__marshmallow_dataclass-121/round-2": "evidence",
+    "lukasgeiter__mkdocs-awesome-pages-plugin-59/round-1": "evidence",
+    "Shopify__shopify_python_api-177/round-1": "baseline"
+  },
+  "summary": {
+    "baseline": {
+      "n": 22,
+      "outcomes": {
+        "accept_resolved": 9,
+        "reject_resolved": 3,
+        "reject_failed": 4,
+        "invalid": 2,
+        "accept_failed": 4
+      },
+      "known_tokens": 1389066,
+      "incomplete": 0
+    },
+    "evidence": {
+      "n": 22,
+      "outcomes": {
+        "invalid": 1,
+        "reject_resolved": 4,
+        "accept_resolved": 8,
+        "reject_failed": 5,
+        "accept_failed": 4
+      },
+      "known_tokens": 1436178,
+      "incomplete": 0
+    },
+    "routed": {
+      "n": 22,
+      "outcomes": {
+        "accept_resolved": 10,
+        "reject_resolved": 3,
+        "reject_failed": 5,
+        "accept_failed": 4
+      },
+      "known_tokens": 1379632,
+      "incomplete": 0
+    }
+  }
+}

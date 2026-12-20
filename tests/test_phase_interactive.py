@@ -22,7 +22,7 @@ class API:
     def _request(self, method, path):
         assert method == "GET"
         if "search" in path:
-            return {"items":[dict(number=10,state="open",title="related")]}
+            return {"items":[dict(number=10,state="open",title="related",body="See #31 #44 #72")]}
         if "contents" in path:
             return dict(encoding="base64",content="YWJj")
         return dict(self.get_issue("a/b",44),assignees=[dict(login="Dev")])
@@ -177,9 +177,9 @@ def test_403_recovers_candidate_list_without_retry(tmp_path):
     assert bot.s["chat"]["calls"] == 1
     restored = Assistant(tmp_path,None,api,Fake())
     restored.turn("/resume "+bot.id)
-    assert "#31" in restored.turn("/list") and api.requests == 1
+    assert "#31" in restored.turn("/list") and api.requests == 2
     assert restored.turn("/analyze").count("关联 PR 未知") == 3
-    assert api.requests == 2 and restored.s["chat"]["calls"] == 1
+    assert api.requests == 3 and restored.s["chat"]["calls"] == 1
 
 
 def test_analyze_list_no_selection(tmp_path):

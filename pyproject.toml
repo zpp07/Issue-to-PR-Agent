@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "local-issue-to-pr-agent"
-version = "0.6.0"
-description = "A trustworthy, locally operated Issue-to-PR agent prototype"
+version = "0.7.0"
+description = "Local GitHub issue triage, verified Python patches and human-approved draft pull requests"
 requires-python = ">=3.10"
 dependencies = [
   "rich>=13",

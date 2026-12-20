@@ -1,24 +1,25 @@
 """Interactive issue triage. Only the local terminal can grant authority."""
 import json
+import math
 from pathlib import Path
 import re
 import sys
 import uuid
 
-from core.client import make_client, _message_dict
-from core.contribution import PartialResult, cached_issue, inspect_issue, inspect_list
-from core.discovery import recommend_issues, repository_name
+from core.client import make_client, _message_dict, _load_env
+from core.contribution import PartialResult, cached_issue, inspect_issue, inspect_list, shortlist
+from core.discovery import repository_name
 from core.github import GitHubAPI, GitHubError
 from core.quick_cli import build_parser, issue_ref, rate, run_one
 from core.quick_quality import Meter
 from core.quick_report import draft, evidence, publish, report, result
 from core.quick_session import Session
 
-HELP = """仓库  /repo owner/repo   /issues [1-5]   /issue #896   /analyze @2
+HELP = """仓库  /doctor   /repo owner/repo   /issues [1-5]   /issue #896   /analyze @2
 列表  /list 查看快照   /analyze 查看当前项或候选列表   /analyze all 查看全部候选
 修复  /fix 896   /batch @1 @3   /keep on|off   /budget 2   /model [模型名]
-审查  /status   /plan   /diff   /test   /report   /pr   /publish main
-会话  /history   /resume 会话ID   /tasks   /task 任务目录名   /cost   /clear   /new   /exit   /help
+审查  /status   /plan   /diff   /test   /report   /pr   /publish main [--fork owner/repo]
+会话  /history   /resume 会话ID   /recover   /tasks   /task 任务目录名   /cost   /clear   /new   /exit   /help
 @2 指最近列表第二项，#2 指仓库编号。也可直接粘贴 GitHub Issue 链接。
 自然语言会发送近期对话及查询结果到模型并计费，斜杠查询免费。/clear 只清对话。
 /fix 和 /batch 确认后自动审批策略内计划，仅生成本地候选。默认清理工作区。"""
@@ -102,11 +103,13 @@ class Assistant(Session):
             if not re.fullmatch("[1-5]?",arg):
                 raise ValueError("数量须为 1 到 5")
             try:
-                s["items"] = recommend_issues(self.github(),repo)[:int(arg or 5)]
+                s["items"] = shortlist(self.github(),repo,int(arg or 5))
             except GitHubError as exc:
                 if s["items"]:
                     return PartialResult(f"刷新失败，{exc}\n" + self.lookup("list"))
                 raise
+            if not s["job"]:
+                s["number"] = None
             return "\n".join(f"@{i}  #{r['number']}  {r['title']}\n{r['url']}\n"
                              + "、".join(r["reasons"]) + "\n" + r["excerpt"]
                              for i,r in enumerate(s["items"],1)) or "没有找到匹配的未分配 Issue"
@@ -162,6 +165,9 @@ class Assistant(Session):
                                           "--budget",str(self.available()),"--model",s["model"]])
         args.keep_workspace = s["keep"]
         label = f"{repo} {nums} · {s['model']} · 最多 400000 tokens · 剩余估算 ¥{self.available():.5f}"
+        for row in s["items"]:
+            if row["number"] in nums and row.get("pr_status") in ("unknown","referenced"):
+                label += f"\n注意 #{row['number']} · {row['reasons'][0]}"
         if not self.confirm(label + f"\n自动批准策略内计划，Docker 验证，保留工作区 {s['keep']}，不发布", "fix"):
             return "已取消，未执行修复"
         if batch:
@@ -187,6 +193,32 @@ class Assistant(Session):
         self.finish("repair",{k:sum(row.get("usage",{}).get(k,0) for row in rows)
                               for k in ("tokens","calls","estimated_rmb","unknown")})
         return "\n".join(f"{j.name}  {r['status']}" for j,r in zip(jobs,rows)) + "\n" + self.lookup("report")
+
+    def recover(self):
+        # Only reconcile completed jobs. Never repeat tools, model calls or a publish.
+        match = re.fullmatch(r"repair ([0-9a-f]{12})", self.s["pending"])
+        if not match:
+            return "没有可补记的修复。聊天请求无法自动补记"
+        key = match[1]
+        if self.s["job"] != key:
+            raise ValueError("仅支持原会话中已完成的单题修复，批次请核对各题账本")
+        folder = self.folder()
+        row = result(folder)
+        if row["status"] != "awaiting_diff_approval":
+            raise ValueError("无完整待审批结果，保留未结算标记")
+        evidence(folder,"candidate.patch")
+        evidence(folder,"tests.log")
+        calls = [json.loads(line) for line in (folder/"calls.jsonl").read_text(encoding="utf8").splitlines()]
+        usage = row["usage"]
+        if (not calls or usage["unknown"] != 0 or usage["calls"] != len(calls)
+                or any(c["call"] != i or type(c["tokens"]) is not int or c["tokens"] <= 0
+                       or not math.isfinite(c["estimated_rmb"]) or c["estimated_rmb"] < 0
+                       for i,c in enumerate(calls,1))
+                or sum(c["tokens"] for c in calls) != usage["tokens"]
+                or not math.isclose(sum(c["estimated_rmb"] for c in calls),usage["estimated_rmb"])):
+            raise ValueError("账本与结果不一致，保留未结算标记")
+        self.finish("repair",usage)
+        return f"已核对并补记 {key}，未重跑任务\n" + self.cost()
 
     def chat(self, text):
         s = self.s
@@ -276,6 +308,9 @@ class Assistant(Session):
         s = self.s
         if cmd == "help":
             return HELP
+        if cmd == "doctor":
+            from core.quick_doctor import diagnose, render
+            return render(dict(diagnose(self.root), model=s["model"]))
         if cmd == "repo":
             self.select(repository_name(arg))
             return s["repo"]
@@ -289,7 +324,12 @@ class Assistant(Session):
             s["keep"] = arg=="on"
             return "保留工作区 " + arg
         if cmd == "publish" and arg:
-            return publish(self.folder(),arg,self.confirm)
+            parts = arg.split()
+            if len(parts) == 1:
+                return publish(self.folder(),arg,self.confirm)
+            if len(parts) == 3 and parts[1] == "--fork":
+                return publish(self.folder(),parts[0],self.confirm,fork=parts[2])
+            raise ValueError("用法 /publish main [--fork owner/repo]")
         if cmd == "budget":
             if arg:
                 s["budget"] = rate(arg)
@@ -302,6 +342,8 @@ class Assistant(Session):
             return s["model"] + " · 费率固定，切换模型后估算可能有偏差"
         if cmd == "history":
             return "\n".join(self.sessions())
+        if cmd == "recover":
+            return self.recover()
         if cmd == "tasks":
             paths = [*self.root.glob("*/result.json"), *self.root.glob("batch-*/*/result.json")]
             rows = []
@@ -353,6 +395,7 @@ def terminal():
             return False
         return input(f"仅在确认时输入 {phrase} > ").strip() == phrase
 
+    _load_env()
     bot = Assistant(Path(".local/issue2pr"),confirm)
     console.rule("Issue2PR · 交互终端")
     console.print(f"{bot.id}  {bot.s['model']}  会话预算 ¥2  ·  /help 帮助  /exit 退出")
