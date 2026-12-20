@@ -51,15 +51,16 @@ def recommend_issues(github, repository: str) -> list[dict]:
     return [issue for _, issue in ranked[:5]]
 
 
-def clone_public_repository(repository: str, directory: Path) -> Path:
+def clone_public_repository(repository: str, directory: Path, *, timeout: int = 30, env=None) -> Path:
     repository = repository_name(repository)
     directory = directory.resolve()
     directory.mkdir(parents=True, exist_ok=True)
     destination = directory / uuid.uuid4().hex
     try:
         git_run(directory, ["-c", "credential.helper=", "-c", "protocol.file.allow=never",
-                            "-c", "protocol.ext.allow=never", "clone", "--depth", "1", "--no-tags",
-                            "--", f"https://github.com/{repository}.git", str(destination)])
+                            "-c", "protocol.ext.allow=never", "clone", "-c", "core.longpaths=true",
+                            "-c", "core.autocrlf=false", "--depth", "1", "--no-tags",
+                            "--", f"https://github.com/{repository}.git", str(destination)], timeout=timeout, env=env)
     except (OSError, subprocess.SubprocessError):
         if destination.is_dir() and destination.resolve() == destination and destination.parent == directory:
             shutil.rmtree(destination)

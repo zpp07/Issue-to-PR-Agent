@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -89,7 +90,25 @@ class GitHubAPI:
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
             # GitHub error bodies do not need to be echoed; they may contain user data.
-            raise GitHubError(f"GitHub API {method} {path} 返回 HTTP {exc.code}") from exc
+            message = f"GitHub API {method} {path} 返回 HTTP {exc.code}"
+            if exc.code in (403, 429):
+                info = exc.headers or {}
+                if info.get("X-RateLimit-Remaining") == "0":
+                    message += "，GitHub 配额耗尽"
+                    reset = info.get("X-RateLimit-Reset", "")
+                    if re.fullmatch(r"[0-9]{1,10}", reset):
+                        when = datetime.fromtimestamp(int(reset), timezone.utc).astimezone()
+                        message += f"，重置时间 {when:%m-%d %H:%M:%S %z}"
+                elif exc.code == 429:
+                    message += "，请求受限"
+                else:
+                    message += "，访问被拒，未确认是否限流"
+                delay = info.get("Retry-After", "")
+                if re.fullmatch(r"[0-9]{1,9}", delay):
+                    message += f"，请等待 {delay} 秒"
+                if not self._token:
+                    message += "，当前为匿名访问，可配置只读 GITHUB_TOKEN"
+            raise GitHubError(message) from exc
         except (URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise GitHubError(f"GitHub API {method} {path} 调用失败：{type(exc).__name__}") from exc
 

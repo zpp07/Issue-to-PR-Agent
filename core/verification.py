@@ -167,7 +167,8 @@ def _snapshot_entries(snapshot: Path) -> dict[str, int]:
 def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
                   base_commit: str | None = None, expected_tree: str | None = None,
                   pythonpath: tuple[str, ...] = (".",), load_conftest: bool = True,
-                  timeout: int = 60, preparation: PublicPreparation | None = None) -> tuple[int, str, dict]:
+                  timeout: int = 60, preparation: PublicPreparation | None = None,
+                  repro: bytes | None = None) -> tuple[int, str, dict]:
     """Report counts detect ordinary empty/aborted runs, not malicious pytest."""
     marker = f"PUBLIC_JUNIT_{secrets.token_hex(12)}="
     python = "python" if sandbox else sys.executable
@@ -225,6 +226,13 @@ def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
                 }
             prepared_paths = sorted(set(paths) | {path for path in added if stat.S_ISREG(after[path])})
             expected_snapshot = _manifest(snapshot, prepared_paths, gitlinks)
+        if repro is not None:
+            if not sandbox or preparation or test_paths != ["test_issue2pr_frozen.py"]:
+                raise ValueError("复现测试只允许单独在 Docker 中验证")
+            with (snapshot / test_paths[0]).open("xb") as stream:
+                stream.write(repro)
+            prepared_paths = sorted([*paths, test_paths[0]])
+            expected_snapshot = _manifest(snapshot, prepared_paths, gitlinks)
         expected_entries = _snapshot_entries(snapshot)
         if sandbox:
             result = sandbox.run(snapshot, argv, workdir=snapshot, read_only_workspace=True, timeout=timeout)
@@ -260,6 +268,9 @@ def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
     evidence = {"selected_paths": test_paths, "snapshot_sha256": before, "snapshot_unchanged": unchanged,
                 "junit": counts if valid else None, "runner_image_id": image_id,
                 "execution_mode": "docker" if sandbox else "trusted_local"}
+    if repro is not None:
+        evidence["repro_sha256"] = hashlib.sha256(repro).hexdigest()
+        evidence["observed_counts"] = counts
     if preparation_evidence:
         evidence["preparation"] = preparation_evidence
         evidence["prepared_snapshot_sha256"] = expected_snapshot[0]

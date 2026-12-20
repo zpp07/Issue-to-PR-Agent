@@ -43,7 +43,7 @@ def usage_fields(response):
     return values, prompt + completion
 
 
-def summarize_calls(rows):
+def summarize_calls(rows, *, pricing=PRICES):
     rows = list(rows)
     complete = all(row["tokens"] is not None for row in rows)
     usage = [json.loads(row["usage"]) for row in rows if row["usage"] is not None]
@@ -63,8 +63,8 @@ def summarize_calls(rows):
         name: sum(result[key] * rate for key, rate in zip(
             ("prompt_cache_hit_tokens", "prompt_cache_miss_tokens", "completion_tokens"),
             rates, strict=True)) / 1_000_000 if cost_known else None
-        for name, rates in PRICES["per_million"].items()
-    }
+        for name, rates in pricing["per_million"].items()
+    } if pricing is not None else None
     return result
 
 

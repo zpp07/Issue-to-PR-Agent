@@ -10,6 +10,23 @@ from core.sandbox import SandboxResult
 from issue_to_pr import PLANNER_PROMPT
 
 
+def test_formal_public_suite_accepts_multiple_frozen_selectors(tmp_path):
+    from benchmark.product_runner import formal_issue, validate_public_test_paths
+
+    first = "test_component.py"
+    second = "test_cli.py"
+    for path in (first, second, "-options.py"):
+        (tmp_path / path).touch()
+    selectors = [first, f"{second}::test_regression"]
+    validate_public_test_paths(selectors, tmp_path)
+    issue = {"issue": "Preserve the CLI option", "public_test_paths": selectors}
+    assert "、".join(selectors) in formal_issue(issue)
+    assert formal_issue({"issue": "plain"}) == "plain"
+    for invalid in ([], [first, first], ["../test.py"], ["-options.py"], ["test_missing.py"]):
+        with pytest.raises(ValueError, match="Invalid public test paths"):
+            validate_public_test_paths(invalid, tmp_path)
+
+
 def test_frozen_snapshot_checkout_preserves_archive_bytes(tmp_path):
     from benchmark.product_runner import make_base
     from core.candidate import git_run
@@ -142,8 +159,8 @@ def test_terminal_provider_timeout_is_only_reserved_with_explicit_opt_in(tmp_pat
     assert ledger.calls()[0]["tokens"] is None
 
 
-@pytest.mark.parametrize("token_limit", ["1200000", "60"])
-def test_actual_product_calls_and_candidate_export(tmp_path, monkeypatch, token_limit):
+@pytest.mark.parametrize(("token_limit", "reviewer_off"), [("1200000", False), ("60", False), ("1200000", True)])
+def test_actual_product_calls_and_candidate_export(tmp_path, monkeypatch, token_limit, reviewer_off):
     import json
     import re
 
@@ -159,19 +176,21 @@ def test_actual_product_calls_and_candidate_export(tmp_path, monkeypatch, token_
         def run(self, workspace, argv, **kwargs):
             assert kwargs["read_only_workspace"]
             marker = next(item for item in argv if re.fullmatch(r"PUBLIC_JUNIT_[a-f0-9]+=", item))
+            assert argv[argv.index(marker) + 1:] == ["test_existing.py", "test_fresh.py"]
             return SandboxResult(0, marker + json.dumps({"collected": 1, "cases": 1, "passed": 1,
                                                         "failed": 0, "errors": 0, "skipped": 0}))
 
     snapshot = tmp_path / "snapshot"
     snapshot.mkdir()
     (snapshot / "buggy.py").write_text("x = 1\n", encoding="utf-8")
+    (snapshot / "test_existing.py").touch()
     private_file = tmp_path / "private.txt"
     private_file.write_text("HIDDEN_SENTINEL", encoding="utf-8")
     decisions = iter([
         reply("read_file", {"path": str(private_file)}),
-        reply("plan_finish", plan(["buggy.py", "fresh.py"])),
+        reply("plan_finish", plan(["buggy.py", "test_fresh.py"])),
         reply("replace_text", {"path": "buggy.py", "old": "x = 1", "new": "x = 2"}),
-        reply("write_file", {"path": "fresh.py", "content": "value = 2\n"}),
+        reply("write_file", {"path": "test_fresh.py", "content": "def test_new(): pass\n"}),
         reply("finish", {"result": "repaired"}),
         reply("review_finish", {"passed": True, "issues": []}),
     ])
@@ -187,8 +206,16 @@ def test_actual_product_calls_and_candidate_export(tmp_path, monkeypatch, token_
     ledger.claim("fixture", "protocol")
     # Let the Planner finish at its exact cap in the budget scenario. The
     # Coder must inherit the persisted total instead of getting fresh tokens.
+    if reviewer_off:
+        from benchmark.formal_reviewer_off import without_reviewer
+        from benchmark.quality_budget import StageBudget, StageMeteredProvider
+
+        monkeypatch.setattr("issue_to_pr.multi_agent_review", without_reviewer)
+        budget = StageBudget(tmp_path / "stage.sqlite3")
+        client = StageMeteredProvider(client, budget)
     monkeypatch.setenv("AGENT_TASK_MAX_TOKENS", token_limit)
     result = run_product({"instance_id": "fixture", "issue": "Set x to 2.", "base_commit": "upstream",
+                          "public_test_paths": ["test_existing.py"],
                           "image_id": "fixture-image", "snapshot_sha256": snapshot_digest(snapshot)},
                          snapshot, directory, ledger, client,
                          ReadOnlySandbox(), "protocol")
@@ -199,11 +226,43 @@ def test_actual_product_calls_and_candidate_export(tmp_path, monkeypatch, token_
         assert [call["stage"] for call in calls] == ["planner", "planner"]
         assert summarize_calls(calls)["known_tokens"] == 60
         return
+    if reviewer_off:
+        from contextlib import closing
+        from benchmark.evaluator import run_tests
+
+        assert result["workflow_status"] == "validation_failed", result
+        assert result["reviewer_passed"] is False and result["public_test_exit_code"] == 0
+        assert not (directory / "diff_review").exists()
+        assert [call["stage"] for call in calls] == ["planner", "planner", "coder", "coder", "coder"]
+        with closing(budget.connect()) as db:
+            assert db.execute("SELECT sum(tokens) FROM reservations WHERE state='settled'").fetchone()[0] == 150
+        case = NS(repo="example/project", instance_id="fixture", fail_to_pass=("test_private.py::test_fix",),
+                  pass_to_pass=("test_existing.py::test_regression",),
+                  test_patch="diff --git a/test_private.py b/test_private.py\nnew file mode 100644\n"
+                             "--- /dev/null\n+++ b/test_private.py\n@@ -0,0 +1 @@\n+HIDDEN_SENTINEL = True\n")
+
+        class IndependentSandbox:
+            def run(self, workspace, argv, *, read_only_workspace, timeout):
+                assert read_only_workspace
+                assert (workspace / "test_private.py").is_file()
+                assert (workspace / "buggy.py").read_text(encoding="utf-8") == "x = 2\n"
+                return SandboxResult(0, "1 passed in 0.10s")
+
+        score = run_tests(case, snapshot, tmp_path, IndependentSandbox(),
+                          (directory / "diff").read_bytes().decode("utf-8"),
+                          pass_targets=list(case.pass_to_pass))
+        assert score["resolved"]
+        assert not (snapshot / "test_private.py").exists()
+        assert "reviewer_omitted" in (directory / "trace.jsonl").read_text(encoding="utf-8")
+        return
+
     assert result["workflow_status"] == "awaiting_diff_approval", result
-    assert result["candidate_paths"] == ["buggy.py", "fresh.py"]
+    assert result["candidate_paths"] == ["buggy.py", "test_fresh.py"]
     assert [call["stage"] for call in calls] == ["planner", "planner", "coder", "coder", "coder", "reviewer"]
     assert summarize_calls(calls)["known_tokens"] == 180
     assert summarize_calls(calls)["estimated_usd"]["off_peak"] > 0
+    assert summarize_calls(calls, pricing=None)["known_tokens"] == 180
+    assert summarize_calls(calls, pricing=None)["estimated_usd"] is None
 
 
 
@@ -282,11 +341,11 @@ def test_product_coder_surfaces_no_progress_before_exhausting_steps(tmp_path):
     assert path.read_text(encoding="utf-8") == "x = 1\n"
 
 
-def test_invalid_planner_paths_leave_task_retryable(tmp_path):
+def test_invalid_planner_paths_can_be_corrected_before_approval(tmp_path):
     from benchmark.product_runner import make_base
     from core.audit import TaskStore
     from core.workflow import IssueToPRWorkflow
-    from issue_to_pr import IssueToPRService, PlanningUnavailable
+    from issue_to_pr import IssueToPRService
 
     snapshot = tmp_path / "snapshot"
     snapshot.mkdir()
@@ -301,9 +360,6 @@ def test_invalid_planner_paths_leave_task_retryable(tmp_path):
     ])
     client = NS(chat=NS(completions=NS(create=lambda **_: next(replies))))
     service = IssueToPRService(workflow, client)
-    with pytest.raises(PlanningUnavailable):
-        service.plan_existing(context.task_id)
-    assert workflow.store.task(context.task_id)["status"] == "planning_failed"
     service.plan_existing(context.task_id)
     assert workflow.store.task(context.task_id)["status"] == "awaiting_plan_approval"
 
@@ -479,3 +535,20 @@ def test_public_preparation_is_scoped_and_verification_read_only(tmp_path, tampe
     assert bool(code) is tamper
     assert not (repo / "gen/parser.py").exists()
     assert (repo / "parser.g4").read_bytes() == b"grammar"
+
+
+
+@pytest.mark.parametrize(
+    ("summary", "passed"),
+    [
+        ("7 passed in 86.73s (0:01:26)", True),
+        ("===== 5 passed in 85.30s (0:01:25) =====", True),
+        ("1 passed in 0.05s", True),
+        ("1 failed, 5 passed in 85.30s (0:01:25)", False),
+        ("0 passed in 85.30s (0:01:25)", False),
+    ],
+)
+def test_independent_evaluator_accepts_pytest_long_duration_summary(summary, passed):
+    from benchmark.evaluator import PASSED
+
+    assert bool(PASSED.search(summary)) is passed

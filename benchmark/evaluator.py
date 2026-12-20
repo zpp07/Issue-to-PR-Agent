@@ -29,7 +29,7 @@ HARNESS_NAMES = {"conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "se
                  "tox.ini", "sitecustomize.py", "usercustomize.py"}
 TEST_EDIT_POLICY = "new-public-test-modules-v1"
 ISSUE_URL = re.compile(r"https?://[^\s<>\])]+", re.IGNORECASE)
-PASSED = re.compile(r"^(?:=+ )?[1-9]\d* passed(?:, [^\r\n]+)? in \d+(?:\.\d+)?s(?: =+)?$", re.MULTILINE)
+PASSED = re.compile(r"^(?:=+ )?[1-9]\d* passed(?:, [^\r\n]+)? in \d+(?:\.\d+)?s(?: \(\d+:\d{2}:\d{2}\))?(?: =+)?$", re.MULTILINE)
 
 
 def selected():

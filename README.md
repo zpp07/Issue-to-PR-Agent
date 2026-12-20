@@ -1,28 +1,91 @@
-# Issue-to-PR Agent
+<p align="center">
+  <img src="docs/images/issue2pr.svg" width="100%" alt="Issue-to-PR Agent — Reproduce. Patch. Verify. Review.">
+</p>
 
-[![CI](https://github.com/zpp07/Issue-to-PR-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/zpp07/Issue-to-PR-Agent/actions/workflows/ci.yml)
+<p align="center">
+  <a href="https://github.com/zpp07/Issue-to-PR-Agent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/zpp07/Issue-to-PR-Agent/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3975a6">
+  <img alt="Docker verification" src="https://img.shields.io/badge/Docker-verification-2476d1">
+  <img alt="Human approval" src="https://img.shields.io/badge/PR-human%20approval-087f73">
+</p>
 
-将真实 Python 仓库的 GitHub Issue 转化为**可审查的候选补丁**。Agent 定位代码、生成计划与补丁，工作台用 Docker 验证候选版本，并保存 Diff、测试报告与人工审批记录。
+<p align="center">
+  <strong>给一个 Python 仓库的 GitHub Issue，拿回一份可审查的补丁、测试记录和费用明细。</strong>
+</p>
 
-[**观看真实仓库演示 · 2 分 07 秒**](https://zpcode.online/replay.html#demo) · [直接打开 MP4](https://zpcode.online/inspect-ai-demo.mp4) · [项目设计](https://zpcode.online/project.html)
+<p align="center">
+  <a href="https://zpcode.online/replay.html#demo"><strong>▶ 观看实录 · 2:07</strong></a>　·　
+  <a href="#start">快速开始</a>　·　
+  <a href="#evaluation">27 仓评测</a>　·　
+  <a href="#source">源码导航</a>　·　
+  <a href="docs/QUICK_FIX.md">CLI 手册</a>
+</p>
 
-[![演示画面：Inspect AI #6474 的候选补丁通过 294 项测试，等待 Diff 审批](https://zpcode.online/inspect-ai-demo.jpg)](https://zpcode.online/replay.html#demo)
+## 一次真实修复
 
-## 这次演示跑出了什么
+[Inspect AI 的 JSONL 加载器](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6474) 遇到空白行就会中断。修复时还要守住一个边界：**可以跳过空白行，格式错误的 JSON 仍须报错。**
 
-[Inspect AI #6474](https://github.com/UKGovernmentBEIS/inspect_ai/issues/6474) 提供了 JSONL 空白行导致加载失败的复现和修复线索。真实模型在基线 `d1684677d` 上生成补丁和回归测试，验证了空白行可跳过、非法 JSON 仍报错。工作台保存了 **294 项通过**的测试报告，随后完成 Diff 审批和 Draft PR 模拟发布。本次演示未向上游推送或创建 PR。
+Agent 在基线 `d1684677d` 上修改了读取逻辑，补充回归测试。工作台记录了 **294 项测试通过**，随后完成了人工 Diff 审批和模拟发布。点击画面查看完整操作。
 
-## 值得看的三个实现
+[![Inspect AI 实录：查看读取逻辑、回归测试和审批对象](docs/images/inspect-ai-demo.jpg)](https://zpcode.online/replay.html#demo)
 
-| 环节 | 实现 |
-| --- | --- |
-| 仓库定位 | 通过 GitHub 导入问题，用 BM25、Python AST 符号及按需文件读取定位代码。见 [检索实现](core/search.py)。 |
-| 候选验证 | 每个任务使用独立 Git worktree。验证前比较候选与只读快照的 Git tree，测试在无网络、非 root 的 Docker 环境运行。见 [验证实现](core/verification.py)。 |
-| 可审查发布 | 计划、Diff 和发布请求分别审批。Diff 审批绑定候选版本与测试证据，SQLite 保存执行事件与产物。见 [工作流](core/workflow.py)。 |
+[直接播放 MP4](https://zpcode.online/inspect-ai-demo.mp4) · [免密钥回放](https://zpcode.online/replay.html) · [项目设计](https://zpcode.online/project.html)
 
-## 本地运行
+<a id="start"></a>
 
-使用 Python 3.10 或更新版本、Git 和 Docker。在仓库根目录运行：
+## 快速开始
+
+在可信目录中使用 Python 3.10+ 和 Git。下面的命令只查询公开 Issue，无需模型密钥或 Docker。
+
+```bash
+git clone https://github.com/zpp07/Issue-to-PR-Agent.git
+cd Issue-to-PR-Agent
+python -m pip install -e .
+issue2pr scan mahmoud/boltons
+```
+
+**想边聊边选？** 运行 `issue2pr`，在终端里输入以下命令。用 `@2` 指向列表第二项，用 `#2` 指向仓库的 2 号 Issue。
+
+```text
+/repo mahmoud/boltons
+/issues 3
+/analyze all
+```
+
+`/analyze all` 搜索提及这些 Issue 的 PR，并查找贡献指南。搜索可能遗漏关联，限流时可用 `/list` 查看已保存的候选。配置模型后，还可以直接问「比较这三个问题的复现难度，先不要改代码」。
+
+**选好后再修。** 启动 Docker Linux 引擎，在本地环境配置 `DEEPSEEK_API_KEY`。只处理有权发送给模型的代码。自然语言对话和生成补丁会产生模型费用。
+
+```text
+/budget 2
+/fix @2
+/diff
+/test
+/cost
+/report
+```
+
+终端会在修复前要求确认。`/budget 2` 设置会话的人民币估算停止阈值，实际账单取决于服务商。修复结束后，打开 `.local/issue2pr/<运行编号>/review.html` 查看记录。只有通过验证和审查的候选才会导出 `candidate.patch`。
+
+<details>
+<summary><strong>已有 Issue 链接？用一条命令复现并修复</strong></summary>
+
+将示例链接替换为目标 Issue。命令使用运行时的默认分支，不保证历史问题仍可复现。
+
+```bash
+issue2pr fix https://github.com/mahmoud/boltons/issues/896 --reproduce --adaptive --budget 1 --token-limit 320000
+```
+
+- 先用 `--inspect-only` 检查仓库配置，或用 `--check` 在 Docker 中收集测试。这两种检查均不调用模型。
+- `--reproduce` 在规划前冻结复现用例，要求它在基线失败、在候选上通过。`--adaptive` 根据验证结果和变更规模调整审查路径。
+- 默认先展示计划。快速模式保护已有测试，仅接受受限的 Python 改动。依赖无法满足、测试无法收集或复现失败时，先查看报告。
+
+批量处理、费用计算、会话恢复及验证等级见 [CLI 手册](docs/QUICK_FIX.md)。
+
+</details>
+
+<details>
+<summary><strong>用本地工作台审阅补丁，或运行离线测试</strong></summary>
 
 ```bash
 python -m pip install -e ".[dev,web]"
@@ -31,6 +94,42 @@ docker build -t issue-to-pr-runner:phase3 -f docker/Dockerfile .
 python service_http.py --open --fake-publisher
 ```
 
-离线测试无需模型密钥。实际生成计划和补丁需要配置 `DEEPSEEK_API_KEY`。工作台监听 `127.0.0.1:8765`。完整部署、模型配置与试用方式见 [工作台说明](docs/WORKBENCH_DEPLOYMENT.md)。
+工作台默认位于 `http://127.0.0.1:8765/`。离线测试无需模型密钥。`--fake-publisher` 仅模拟发布，实际规划和修复仍会调用模型。
 
-[真实仓库评测记录](benchmark/real/experiments/E2_REPORT.md) · [Draft PR 发布流程](docs/GITHUB_DRAFT_PR.md) · [历史开发与实验记录](docs/PROJECT_HISTORY.md)
+[工作台部署](docs/WORKBENCH_DEPLOYMENT.md) · [Draft PR 发布流程](docs/GITHUB_DRAFT_PR.md)
+
+</details>
+
+<a id="evaluation"></a>
+
+## 补丁真的修好了吗？
+
+在 [Nebius SWE-rebench](https://huggingface.co/datasets/nebius/SWE-rebench) 的 `default/test` 中选取 **27 个仓库各 1 题**，用冻结的产品工作流生成候选，再由独立评分器运行目标测试和回归测试。这是项目历史样本的结果，不代表官方排行榜或当前版本重跑成绩。
+
+| 评测问题 | 结果 | 判定依据 |
+| :--- | ---: | :--- |
+| 补丁是否通过独立验收？ | **13 / 27** · 48.1% | 独立目标测试、回归测试均通过 |
+| 工作流是否交付了可审查的 Diff？ | **17 / 27** · 63.0% | 到达 `awaiting_diff_approval` |
+| 两项是否同时满足？ | **12 / 27** · 44.4% | 同一任务同时满足以上条件 |
+
+**为什么要分开看？** 在 17 个待审批任务中，4 个未通过独立测试，另有 1 个因触及测试保护范围被阻断，独立测试未执行。反过来，`marshmallow_dataclass-121` 的候选通过了独立测试，工作流却在交付前耗尽预算。
+
+**Reviewer 值得多少成本？** 24 题配对对照中，原流程与关闭 Reviewer 的流程均有 **11/24** 通过独立验收，但有 4 题变好、4 题变差。关闭组已确认的 Token 用量少约 **33%**。两组首轮候选和修订机会不同，部分调用用量缺失，无法据此断言 Reviewer 没有价值。
+
+[逐题来源与基线](benchmark/reports/正式27题来源核对表.md) · [27 题评分明细](benchmark/reports/failure_attribution_27_zh.md) · [Reviewer 对照](benchmark/reports/p0_reviewer_comparison_zh.md) · [早期 E2 实验](benchmark/real/experiments/E2_REPORT.md)
+
+<a id="source"></a>
+
+## 从一次请求读懂源码
+
+| 入口 | 关键问题 | 实现 |
+| :--- | :--- | :--- |
+| **交互与调度** | 一句「修第二个」怎么落到具体任务？ | [会话与工具路由](core/interactive.py) 保存候选次序，确认后交给 [CLI](core/quick_cli.py) 调用产品服务。 |
+| **定位与修复** | 模型如何找到代码并限制改动范围？ | [检索](core/search.py) 默认组合 BM25、哈希向量和词法重排。[产品服务](issue_to_pr.py) 协调 Planner、Coder 与只读 Reviewer。 |
+| **验证** | 测试跑的是哪一版代码？ | [候选快照](core/candidate.py) 和 [公开验证](core/verification.py) 核对 Git tree，在断网、非 root 的 Docker 环境运行测试。 |
+| **审批与发布** | 审批后补丁变了怎么办？ | [工作流](core/workflow.py) 将候选、测试报告摘要绑定到审批对象。[发布器](core/github.py) 再次检查提交内容和远端，内容漂移时拒绝沿用旧审批。 |
+| **独立评测** | 产品验证与隐藏验收如何隔离？ | [Runner](benchmark/product_runner.py) 驱动产品链路，[Evaluator](benchmark/evaluator.py) 单独评分。模型生成的公开复现用例不计作独立验收。 |
+
+> 默认只在本地生成候选，结束后清理临时工作区。真实 Draft PR 需要预先保留工作区、拥有同仓库写权限，并分别确认变更和发布请求。外部贡献者可下载补丁，在自己的 fork 中审阅和提交。
+
+[开发与实验沿革](docs/PROJECT_HISTORY.md) · [反馈问题](https://github.com/zpp07/Issue-to-PR-Agent/issues)

@@ -247,12 +247,14 @@ def test_service_persists_only_public_fields_during_fake_execution(tmpdir, monke
     status, result = service_http.Handler.do_POST(post)
     assert status == 202
     assert result["status"] == "executing"
-    deadline = time.monotonic() + 10
+    # Real Git and pytest subprocesses can exceed 10 s on Windows. This test
+    # checks redaction and the terminal event, not a latency target.
+    deadline = time.monotonic() + 45
     while time.monotonic() < deadline:
         page = service_http.execution_manager.event_page(context.task_id)
         if page["execution_done"]:
             break
-        time.sleep(0.02)
+        time.sleep(0.1)
     assert page["execution_done"] is True
     assert store.task(context.task_id)["status"] == "awaiting_diff_approval"
     get = SimpleNamespace(

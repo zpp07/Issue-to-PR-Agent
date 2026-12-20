@@ -121,4 +121,4 @@ def test_planner_invalid_finish_is_distinct_from_step_exhaustion(tmp_path):
     assert workflow.store.task(task_id)["status"] == "planning_failed"
     failures = [json.loads(event["payload"]) for event in workflow.store.events(task_id)
                 if event["event_type"] == "planning_failed"]
-    assert failures == [{"reason": "invalid_plan", "exit_reason": "finish", "steps_used": 1}]
+    assert failures == [{"reason": "invalid_plan", "exit_reason": "max_steps_no_patch", "steps_used": 12}]

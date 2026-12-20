@@ -11,6 +11,7 @@ import re
 import shutil
 import sqlite3
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from time import monotonic
 
@@ -118,6 +119,29 @@ def public_test_file(selector):
     return selector.split("::", 1)[0]
 
 
+def validate_public_test_paths(paths, snapshot):
+    if not isinstance(paths, list) or not paths or not all(
+        isinstance(path, str) and re.fullmatch(r"[\w./-]+\.py(?:::[\w]+)?", path)
+        and not path.startswith("-")
+        and not any(part.lower() in {"", ".", "..", ".git"} for part in public_test_file(path).split("/"))
+        and (snapshot / public_test_file(path)).is_file()
+        for path in paths
+    ) or len(paths) != len(set(paths)):
+        raise ValueError("Invalid public test paths in runner task")
+
+
+def formal_issue(row):
+    issue = row["issue"]
+    if "public_test_paths" not in row:
+        return issue
+    fixed = "、".join(row["public_test_paths"])
+    return (issue + "\n\n评测约束：保留已有测试和测试配置。"
+            f"工作台对候选运行固定公开测试：{fixed}。"
+            "先找与问题描述直接相关的断言，不要把固定测试通过等同于复现已修复。"
+            "若缺少直接覆盖，请在允许范围内计划独立回归测试文件；候选新增的常规 Python 测试模块也会执行。"
+            "明确区分实测、静态推断和未经验证的行为。")
+
+
 def preflight(bundle, output, rows, digest, *, diagnostic=False):
     """Validate the product's public baseline without a model or private data."""
     evidence = []
@@ -174,7 +198,7 @@ def planned_target(plan, workspace, policy):
     return None, "planner_no_valid_target"
 
 
-def run_product(row, snapshot, directory, ledger, client, sandbox, protocol):
+def run_product(row, snapshot, directory, ledger, client, sandbox, protocol, *, pricing=PRICES):
     instance = row["instance_id"]
     directory.mkdir(parents=True)
     store = TaskStore(directory / "task.sqlite3")
@@ -203,7 +227,8 @@ def run_product(row, snapshot, directory, ledger, client, sandbox, protocol):
         if prep or test_paths:
             def profile(_repo_path):
                 return {"sandbox": sandbox, "test_paths": test_paths, "pythonpath": (".",),
-                        "load_conftest": True, "preparation": prep}
+                        "load_conftest": True, "preparation": prep,
+                        "include_new_test_modules": "public_test_paths" in row}
 
         service = IssueToPRService(workflow, metered, model=MODEL, sandbox=sandbox, trace=record,
                                    public_verification_timeout=PUBLIC_TEST_TIMEOUT,
@@ -211,11 +236,7 @@ def run_product(row, snapshot, directory, ledger, client, sandbox, protocol):
         try:
             base = directory / "base"
             make_base(snapshot, base)
-            issue = row["issue"]
-            if "public_test_paths" in row:
-                issue += ("\n\n评测约束：保留已有测试和测试配置；如需新增回归测试，"
-                          "请创建独立的测试文件。提交候选后工作台会运行固定的公开测试。")
-            context = workflow.create_task(base, issue)
+            context = workflow.create_task(base, formal_issue(row))
             if snapshot_digest(context.workspace, worktree=True) != row["snapshot_sha256"]:
                 result["outcome"] = "integrity_failed"
                 raise RuntimeError("Worktree bytes differ from frozen archive")
@@ -279,7 +300,7 @@ def run_product(row, snapshot, directory, ledger, client, sandbox, protocol):
                 result["outcome"] = "integrity_failed"
             write_json(directory / "events.json", events)
     calls = ledger.calls(instance)
-    usage = summarize_calls(calls)
+    usage = summarize_calls(calls, pricing=pricing)
     if result["outcome"] != "integrity_failed":
         if metered.failure:
             result["outcome"] = metered.failure
@@ -304,14 +325,7 @@ def load_public(bundle):
         if set(row) - {"public_test_paths"} != PUBLIC_FIELDS or not IDENTITY.fullmatch(row["instance_id"]):
             raise ValueError("Unexpected or private data in runner task")
         if "public_test_paths" in row:
-            paths = row["public_test_paths"]
-            if not isinstance(paths, list) or not paths or not all(
-                isinstance(path, str) and re.fullmatch(r"[\w./-]+\.py(?:::[\w]+)?", path)
-                and not any(part in {"", ".", "..", ".git"} for part in public_test_file(path).split("/"))
-                and (bundle / "snapshots" / row["instance_id"] / public_test_file(path)).is_file()
-                for path in paths
-            ):
-                raise ValueError("Invalid public test paths in runner task")
+            validate_public_test_paths(row["public_test_paths"], bundle / "snapshots" / row["instance_id"])
         if row["instance_id"] in seen or not re.fullmatch(r"sha256:[a-f0-9]{64}", row["image_id"]):
             raise ValueError("Duplicate task or unpinned Docker image")
         seen.add(row["instance_id"])
@@ -396,12 +410,18 @@ def usage_summary(path):
         db.row_factory = sqlite3.Row
         db.execute("BEGIN")
         calls = [dict(row) for row in db.execute("SELECT * FROM calls ORDER BY id")]
+        protocols = [row[0] for row in db.execute("SELECT DISTINCT protocol FROM runs")]
         prior, reserved = _prior_budget(db)
-    summary = summarize_calls(calls)
+    pricing = PRICES
+    for digest in protocols:
+        definition = path.with_name(f"protocol-{digest}.json")
+        if definition.is_file() and json.loads(definition.read_text(encoding="utf-8")).get("gateway") == "ustc":
+            pricing = None
+    summary = summarize_calls(calls, pricing=pricing)
     confirmed = summary["known_tokens"] + prior
     return {"batch": summary, "prior_tokens": prior, "reserved_prior_tokens": reserved,
             "campaign_known_tokens": confirmed, "campaign_budget_tokens": confirmed + reserved,
-            "by_stage": {stage: summarize_calls(row for row in calls if row["stage"] == stage)
+            "by_stage": {stage: summarize_calls((row for row in calls if row["stage"] == stage), pricing=pricing)
                          for stage in ("planner", "coder", "reviewer")}}
 
 
@@ -410,6 +430,7 @@ def main():
     parser.add_argument("bundle", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--limit", type=int, default=3)
+    parser.add_argument("--gateway", choices=("deepseek", "ustc"), default="deepseek")
     parser.add_argument("--live", action="store_true", help="Permit metered DeepSeek API requests")
     parser.add_argument("--preflight", action="store_true", help="Verify Git, Docker, and native public tests without a model")
     parser.add_argument("--diagnostic", action="store_true",
@@ -434,6 +455,8 @@ def main():
         parser.error("public bundle and output directory must be disjoint")
     rows = load_public(bundle)
     definition = protocol(bundle)
+    if args.gateway == "ustc":
+        definition.update(gateway="ustc", base_url="https://api.llm.ustc.edu.cn/v1", pricing=None)
     definition["preflight_policy"] = "diagnostic" if args.diagnostic else "strict"
     if args.prior_pause_summary and not args.prior_ledger:
         parser.error("--prior-pause-summary requires --prior-ledger")
@@ -461,7 +484,17 @@ def main():
         sandbox = DockerSandbox(row["image_id"], limits=LIMITS, probe_timeout=DOCKER_PROBE_TIMEOUT)
         if verify_image(row["image_id"], sandbox) != row["image_id"]:
             raise BatchStopped("Docker image identity drift")
-    provider = make_client(max_retries=0)
+    if args.gateway == "ustc":
+        from getpass import getpass
+
+        if not os.environ.get("USTC_API_KEY") and not sys.stdin.isatty():
+            parser.error("Set USTC_API_KEY or run in an interactive terminal")
+        api_key = (os.environ.get("USTC_API_KEY") or getpass("USTC API Key: ")).strip()
+        if not api_key:
+            parser.error("USTC API Key is required")
+        provider = make_client(api_key=api_key, base_url=definition["base_url"], max_retries=0)
+    else:
+        provider = make_client(max_retries=0)
     for key in ("AGENT_DENSE_MODEL", "AGENT_RERANKER_MODEL", "AGENT_TASK_MAX_COST_RMB"):
         if os.environ.get(key, "").strip():
             raise BatchStopped(f"Clear {key} for the frozen P0 protocol")
@@ -475,6 +508,7 @@ def main():
         result = previous or run_product(
             row, bundle / "snapshots" / instance, output / instance, ledger, provider,
             DockerSandbox(row["image_id"], limits=LIMITS, probe_timeout=DOCKER_PROBE_TIMEOUT), digest,
+            pricing=definition["pricing"],
         )
         if previous is None:
             ledger.finish(instance, result)

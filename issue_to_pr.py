@@ -9,7 +9,7 @@ from typing import Any
 
 from core.agent import run_agent
 from core.client import resolve_model
-from core.candidate import candidate, git_run
+from core.candidate import candidate, git_run, plan_paths
 from core.github import GitHubAPI
 from core.policy import CommandPolicy
 from core.search import build_code_search
@@ -180,11 +180,18 @@ class IssueToPRService:
         })
         return context, plan, plan_hash, issue
 
-    def plan_existing(self, task_id: str) -> tuple[dict[str, Any], str]:
+    def plan_existing(self, task_id: str, *, validate_scope=None) -> tuple[dict[str, Any], str]:
         task = self.workflow.store.task(task_id)
         if task["status"] not in {"created", "plan_rejected", "planning_failed"}:
             raise RuntimeError(f"任务状态 {task['status']} 不能重新生成计划")
         planner_state: dict[str, Any] = {}
+
+        def validate_planner_submission(plan):
+            _validate_plan(plan)
+            plan_paths(Path(task["workspace_path"]), plan["affected_files"])
+            if validate_scope:
+                validate_scope(plan)
+
         result, _ = run_agent(
             self.client, PLANNER_PROMPT, PLANNER_TOOLS,
             self._task_with_memory(task_id, task["issue"]), model=self.model,
@@ -197,6 +204,7 @@ class IssueToPRService:
                 "说明不确定性，不要继续检索或编造。"
             ),
             final_step_tool_names={"plan_finish"}, terminal_tool_reserve=2,
+            validate_plan_finish=validate_planner_submission,
             run_state=planner_state, on_event=self._trace_for("planner"), **self._budget(task_id),
         )
         exit_reason = str(planner_state.get("exit_reason", "unknown"))
@@ -217,8 +225,12 @@ class IssueToPRService:
             plan = _validate_plan(result)
             plan_hash = self.workflow.submit_plan(task_id, plan)
         except ValueError as exc:
-            planning_failed("invalid_plan" if exit_reason == "finish" else "agent_exit")
-            if exit_reason != "finish":
+            rejected_plan = planner_state.get("last_plan_rejection")
+            planning_failed("invalid_plan" if exit_reason == "finish" or rejected_plan else "agent_exit")
+            if rejected_plan and exit_reason != "finish":
+                detail = (f"Planner 提交的计划无效：{rejected_plan}"
+                          f"（退出原因：{exit_reason}，已用 {steps_used} 步）")
+            elif exit_reason != "finish":
                 detail = (f"Planner 未提交 plan_finish（退出原因：{exit_reason}，"
                           f"已用 {steps_used} 步）")
             else:
@@ -268,18 +280,33 @@ class IssueToPRService:
             if "preparation" in profile:
                 verification_options["preparation"] = profile["preparation"]
         tested = None
+        tested_paths = test_paths
         approved_plan = self.workflow.store.latest_artifact(task_id, "plan")
         task_text = self._task_with_memory(task_id, task["issue"])
         task_text += (f"\n\n当前已批准计划（SHA-256: {approved_plan['sha256']}）:\n"
                       + approved_plan["content"])
 
         def review_evidence():
-            nonlocal tested
+            nonlocal tested, tested_paths
             patch = candidate(workspace, task["base_commit"])
+            tested_paths = test_paths
+            if profile and sandbox is not None and profile.get("include_new_test_modules"):
+                added = git_run(workspace, ["diff", "--name-only", "--no-renames", "--diff-filter=A", "-z",
+                                            task["base_commit"], patch.tree]).stdout.split("\0")
+                new_tests = []
+                for path in added:
+                    name = Path(path).name
+                    if (name.endswith(".py") and (name.startswith("test_") or name.endswith("_test.py"))
+                            and not path.startswith("-") and "::" not in path):
+                        if not any(path.startswith(p.rstrip("/") + "/") for p in test_paths):
+                            new_tests.append(path)
+                tested_paths = [*test_paths, *new_tests]
             code, output, evidence = verify_public(
-                workspace, test_paths, sandbox, base_commit=task["base_commit"], expected_tree=patch.tree,
+                workspace, tested_paths, sandbox, base_commit=task["base_commit"], expected_tree=patch.tree,
                 **verification_options,
             )
+            if profile and profile.get("checkpoint"):
+                code, output = profile["checkpoint"](workspace, patch, code, output, evidence)
             tested = (patch, code, output, evidence)
             self.workflow.store.event(task_id, "public_candidate_verified", {
                 "tree": patch.tree, "diff_sha256": _digest(patch.diff),
@@ -302,6 +329,11 @@ class IssueToPRService:
             on_event=self._execution_event_callback(task_id),
             has_candidate_patch=lambda: _has_candidate_patch(workspace, task["base_commit"]),
             review_evidence=review_evidence, **self._budget(task_id),
+            **({"validation_failed": lambda: tested is not None and tested[1] != 0,
+                "focused_review": lambda: tested is not None and tested[1] == 0
+                and "reproduction" in tested[3] and len(tested[0].paths) <= 2
+                and len(tested[0].diff) <= 8000}
+               if profile and profile.get("adaptive") else {}),
         )
         if tested is None:
             return self.workflow.record_execution(task_id, "没有可验证的候选补丁",
@@ -309,7 +341,7 @@ class IssueToPRService:
         patch, test_code, test_report, evidence = tested
         review = {"passed": passed, "issues": issues, "rounds": rounds,
                   "tokens": usage.total_tokens, "tests_exit_code": test_code,
-                  "test_argv": ["python", "-m", "pytest", *test_paths, "-q"],
+                  "test_argv": ["python", "-m", "pytest", *tested_paths, "-q"],
                   "public_verification": evidence}
         return self.workflow.record_execution(task_id, test_report, review, tested_diff=_digest(patch.diff),
                                               tested_tree=patch.tree)

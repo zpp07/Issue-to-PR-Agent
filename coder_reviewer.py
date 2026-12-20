@@ -42,6 +42,9 @@ CODER_PROGRESS_PROMPT = """到现在还没有成功修改文件。请调用 prog
 REVIEWER_PROMPT = """你是一个认真负责的代码审查员。
 对照原始任务检查候选修改是否真的解决问题，再检查逻辑、边界情况和回归风险。
 只看见原有测试通过或现有代码没有明显错误，不代表任务已经完成。
+把原始任务描述的可观察行为对应到具体断言或代码路径。测试不覆盖时，用补丁及必要的上下文
+核对缺省值、异常行为和对外接口；不要把未执行的复现当成实测，也不要臆造任务未要求的契约。
+若候选漏掉已证实的行为，指出遗漏的输入、预期与实际结果，交回 Coder 修正。
 先审阅已提供的候选补丁，只读取判断所缺的具体符号或行范围。证据足够时立即给出结论。
 只在确实有问题时才提出，不要为了挑刺而挑刺。
 最后调用 review_finish 工具：
@@ -64,7 +67,8 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
                        on_event: Callable[[dict[str, Any]], None] | None = None,
                        has_candidate_patch: Callable[[], bool] | None = None,
                        review_evidence: Callable[[], str] | None = None,
-                       max_tokens=None, max_cost_rmb=None, on_usage=None):
+                       max_tokens=None, max_cost_rmb=None, on_usage=None, validation_failed=None,
+                       focused_review=None):
     """Coder 修 → Reviewer 查 → 不通过喂回意见，最多 max_rounds 轮。
 
     返回 (passed, review_issues, rounds, usage)。
@@ -131,13 +135,21 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
         if verbose:
             print("[Reviewer] 审查中...")
         evidence = review_evidence() if review_evidence is not None else ""
+        if validation_failed and validation_failed():
+            issues = ["公开验证失败，未请求 Reviewer"]
+            if round_num == max_rounds:
+                return False, issues, round_num, usage
+            coder_task = (f"目标文件：{target_display}\n原始任务：{task}\n"
+                          f"请根据验证失败修订，保留原有测试。\n{evidence[-3500:]}")
+            continue
         review_state = {}
         review, usage = run_agent(
             client, REVIEWER_PROMPT, reviewer_tools,
             f"原始任务：{task}\n\n请审查以 {target_display} 为起点的候选修改。\n\n{evidence}",
             model=model, usage=usage, trace=trace,
             execute_tool=reviewer_executor, max_tokens=max_tokens, max_cost_rmb=max_cost_rmb,
-            max_steps=REVIEWER_MAX_STEPS, terminal_tool_reserve=2,
+            max_steps=1 if focused_review and focused_review() else REVIEWER_MAX_STEPS,
+            terminal_tool_reserve=2,
             final_step_prompt="请用 review_finish 给出结论。证据不足时说明具体缺口，勿判定通过。",
             final_step_tool_names={"review_finish"},
             run_state=review_state,

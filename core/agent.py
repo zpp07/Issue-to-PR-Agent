@@ -131,6 +131,7 @@ def run_agent(
     on_event: Callable[[dict[str, Any]], None] | None = None,
     on_usage: Callable[[int, int], None] | None = None,
     allow_omitted_positive_review_issues: bool = False,
+    validate_plan_finish: Callable[[dict], None] | None = None,
 ):
     """
     通用 agent 循环。
@@ -332,10 +333,23 @@ def run_agent(
                     and isinstance(args, dict) and args.get("passed") is True and "issues" not in args):
                 args = {**args, "issues": []}
             invalid_args = schema is not None and not _valid_tool_value(args, schema)
+            rejected_plan = False
             if rejected_as_unavailable:
                 result = f"拒绝操作：工具 {name} 当前阶段未暴露"
             elif invalid_args:
                 result = "拒绝操作：工具参数不符合已注册 schema"
+                rejected_plan = name == "plan_finish" and validate_plan_finish is not None
+            elif name == "plan_finish" and validate_plan_finish is not None:
+                try:
+                    validate_plan_finish(args)
+                except ValueError as exc:
+                    result = f"拒绝计划：{exc}。请修正后重新提交 plan_finish。"
+                    rejected_plan = True
+                else:
+                    try:
+                        result = execute_tool(name, args)
+                    except Exception as e:
+                        result = f"工具执行出错：{e}"
             elif intervention is not None and name != "progress_decision":
                 allowed = {
                     "minimal_edit": {"replace_text", "write_file"},
@@ -363,6 +377,8 @@ def run_agent(
                     result = f"工具执行出错：{e}"
 
             structured_result = normalize_tool_result(result, name)
+            if rejected_plan:
+                run_state["last_plan_rejection"] = structured_result.content
             if rejected_as_unavailable:
                 structured_result = normalize_tool_result(result, name)
 
@@ -370,7 +386,7 @@ def run_agent(
                 rendered = structured_result.content
                 trace_record["result_chars"] = len(rendered)
                 trace_record["status"] = structured_result.status
-                if rejected_as_unavailable:
+                if rejected_as_unavailable or rejected_plan:
                     trace_record["status"] = "rejected"
                 trace_record.update(structured_result.metadata)
                 # File/search results may contain source code. Keep only their
@@ -460,7 +476,7 @@ def run_agent(
 
             # 终态工具：finish / review_finish / plan_finish —— 立即返回结构化结果
             if (name in ("finish", "review_finish", "plan_finish")
-                    and not (rejected_as_unavailable or rejected_by_intervention)
+                    and not (rejected_as_unavailable or rejected_by_intervention or rejected_plan)
                     and (not invalid_args or name == "plan_finish")):
                 final = args.get("result") if name == "finish" else args
                 # finish 的 result 直接是字符串；若是 dict 也原样返回

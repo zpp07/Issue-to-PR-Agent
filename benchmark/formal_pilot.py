@@ -10,7 +10,8 @@ from tempfile import TemporaryDirectory
 from benchmark.evaluator import public_issue, run_tests
 from benchmark.p0_meter import MAX_RUNS
 from benchmark.product_runner import (
-    LIMITS, isolated_git, make_base, public_preparation, public_test_file, snapshot_digest, verify_image, write_json,
+    LIMITS, isolated_git, make_base, public_preparation, snapshot_digest, validate_public_test_paths,
+    verify_image, write_json,
 )
 from benchmark.protocol import canonical_hash, file_sha256
 from benchmark.real_cases import read_jsonl, write_jsonl
@@ -49,7 +50,7 @@ def admit(root, cache, target, only=None, cohort=None):
     write_jsonl([cases[name] for name, _, _ in shortlist], private / "cases.jsonl")
     history, rows, attestations = [], [], []
     isolated_git()
-    for name, image, public_path in shortlist:
+    for name, image, selection in shortlist:
         case = cases[name]
         snapshot = public / "snapshots" / name
         record = {"id": name, "ready": False}
@@ -57,14 +58,14 @@ def admit(root, cache, target, only=None, cohort=None):
             archive = snapshot_directory(cache, case).with_suffix(".zip")
             extract_archive(archive, snapshot)
             digest = snapshot_digest(snapshot)
-            if not (snapshot / public_test_file(public_path)).is_file():
-                raise ValueError(f"Public component test does not exist: {public_path}")
+            public_paths = [selection] if isinstance(selection, str) else selection
+            validate_public_test_paths(public_paths, snapshot)
             image_id = verify_image(image, DockerSandbox(image, limits=LIMITS, probe_timeout=30))
             sandbox = DockerSandbox(image_id, limits=LIMITS, probe_timeout=30)
             issue = public_issue(case)
             row = {"instance_id": name, "repo": case.repo, "base_commit": case.base_commit,
                    "issue": issue, "snapshot_sha256": digest, "image_id": image_id,
-                   "public_test_paths": [public_path]}
+                   "public_test_paths": public_paths}
             with TemporaryDirectory(dir=private, prefix="ref-") as temp:
                 repo = Path(temp) / "repo"
                 make_base(snapshot, repo)
@@ -72,7 +73,7 @@ def admit(root, cache, target, only=None, cohort=None):
                 _apply(repo, case.gold_patch)
                 patch = candidate(repo, base)
                 code, output, evidence = verify_public(
-                    repo, [public_path], sandbox, base_commit=base, expected_tree=patch.tree,
+                    repo, public_paths, sandbox, base_commit=base, expected_tree=patch.tree,
                     preparation=public_preparation(row), timeout=180,
                 )
             reference = {"exit_code": code, "output": output, "verification": evidence}
@@ -95,7 +96,7 @@ def admit(root, cache, target, only=None, cohort=None):
                                  "snapshot_sha256": digest, "image_id": image_id, "python": python.output.strip(),
                                  "public_issue_sha256": canonical_hash(issue),
                                  "private_case_sha256": canonical_hash(case.to_dict()),
-                                 "public_test_paths": [public_path], "reference_public": reference,
+                                 "public_test_paths": public_paths, "reference_public": reference,
                                  "baseline": baseline, "gold": gold})
             rows.append(row)
             record["ready"] = True
@@ -121,7 +122,8 @@ def main():
     parser.add_argument("--target", type=int, choices=range(1, MAX_RUNS + 1), default=3)
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--only", choices=[item[0] for item in SHORTLIST])
-    selection.add_argument("--cohort", type=Path, help="JSON rows of [instance_id, image, public_selector]")
+    selection.add_argument("--cohort", type=Path,
+                           help="JSON rows of [instance_id, image, public_selector_or_list]")
     args = parser.parse_args()
     cohort = json.loads(args.cohort.read_text(encoding="utf-8")) if args.cohort else None
     admit(args.output.resolve(), args.cache.resolve(), args.target, args.only, cohort)
