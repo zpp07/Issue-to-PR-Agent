@@ -187,6 +187,12 @@ def diagnose(data):
         lines.append(f"第 {error['call']} 次模型请求失败 · {error['role']} · {error['kind']}，未确认该次用量。")
         if error["role"] == "Reviewer":
             lines.append("Reviewer 未返回有效结论，不能批准或发布。")
+    if data.get("transport_phase"):
+        lines.append("请求阶段 " + data["transport_phase"] + " · 无法据此判断网络或服务端根因")
+    if data.get("transport_retry"):
+        lines.append("曾在发送前超时，计入一次额外尝试。未重放工具调用。")
+    if data.get("coder_stop"):
+        lines.append("Coder 已在同版本测试与复现通过后提前结束。最终状态以工作流重验和审查为准。")
     for warning in data.get("repro_warnings", []):
         lines.append("复现断言需人工核对 · " + warning)
     if data.get("routing"):

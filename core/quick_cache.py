@@ -6,6 +6,8 @@ import re
 import subprocess
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 import uuid
+import time
+import json
 
 from core.candidate import git_run
 from core.discovery import repository_name
@@ -52,6 +54,28 @@ def restore(pack, scratch, url, head, branch, *, short_path=False):
     return root
 
 
+def recovery_packs(cache):
+    """Prefer recent recoverable commits within the existing global byte cap."""
+    keep = set()
+    cutoff = time.time() - 7 * 86400
+    for path in cache.parent.glob("????????????/result.json"):
+        if not re.fullmatch("[0-9a-f]{12}", path.parent.name):
+            continue
+        try:
+            if path.resolve() != path or path.stat().st_mtime < cutoff or path.stat().st_size > 4 * 1024**2:
+                continue
+            row = json.loads(path.read_bytes())
+            if not isinstance(row, dict) or not (row.get("rounds") or row.get("unverified_tree")):
+                continue
+            match = re.fullmatch(r"https://github.com/([\w.-]+/[\w.-]+)/issues/\d+", str(row.get("issue")))
+            if match and row.get("status") != "awaiting_diff_approval":
+                key = hashlib.sha256(match[1].lower().encode()).hexdigest()
+                keep.add(f"{key}-{row.get('base_commit')}.pack")
+        except (OSError, ValueError, RuntimeError):
+            continue
+    return keep
+
+
 def store_pack(root, cache, key, head):
     cache.mkdir(mode=0o700, exist_ok=True)
     with NamedTemporaryFile(dir=cache, delete=False) as stream:
@@ -65,11 +89,12 @@ def store_pack(root, cache, key, head):
         new = cache / f"{key}-{head}.pack"
         tmp.replace(new)
         size = new.stat().st_size
-        files = sorted(cache.glob("*.pack"), key=lambda path: path.stat().st_mtime, reverse=True)
+        keep = recovery_packs(cache)
+        files = sorted(cache.glob("*.pack"), key=lambda p: (p.name in keep, p.stat().st_mtime), reverse=True)
         for path in files:
             if path == new or not re.fullmatch(r"[0-9a-f]{64}-[0-9a-f]{40}\.pack", path.name):
                 continue
-            if path.name.startswith(key) or size + path.stat().st_size > _LIMIT:
+            if (path.name.startswith(key) and path.name not in keep) or size + path.stat().st_size > _LIMIT:
                 path.unlink()
             else:
                 size += path.stat().st_size

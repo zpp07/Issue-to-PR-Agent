@@ -126,6 +126,7 @@ def run_agent(
     no_progress_after=None,
     no_progress_prompt=None,
     auto_finish_after_verified_patch=False,
+    verified_stop=None,
     final_step_tool_names=None,
     terminal_tool_reserve=1,
     on_event: Callable[[dict[str, Any]], None] | None = None,
@@ -310,7 +311,7 @@ def run_agent(
             return getattr(message, "content", None), usage
 
         messages.append(message)
-        for tool_call in tool_calls:
+        for tool_index, tool_call in enumerate(tool_calls):
             name = tool_call.function.name
             try:
                 args = json.loads(tool_call.function.arguments)
@@ -432,6 +433,26 @@ def run_agent(
                 patch_revision += 1
                 verified_revision = None
                 update_patch_state()
+
+            # Only the registered quick runner can supply this evidence. Never parse
+            # user/model text, skip a queued tool, or grant any workflow approval.
+            if (verified_stop is not None and name == "run_tests" and patch_revision > 0
+                    and tool_index + 1 == len(tool_calls) and structured_result.status == "ok"
+                    and structured_result.metadata.get("command_exit_code") == 0
+                    and verified_stop(structured_result.metadata)):
+                verified_revision = patch_revision
+                update_patch_state()
+                event = dict(action="controller_finish", status="ok", step=step,
+                             reason="quick_tests_verified", patch_revision=patch_revision,
+                             tree=structured_result.metadata["verified_tree"])
+                run_state["completion_evidence"] = event
+                if trace is not None:
+                    trace.append(event)
+                if on_event is not None:
+                    on_event(dict(trace_record))
+                    on_event(dict(event))
+                set_exit("verified_patch")
+                return {"result": "Coder 预检通过，交由工作流重新验证和审查", "auto_finished": True}, usage
 
             argv = args.get("argv") if name == "run_command" else None
             is_pytest = _is_executing_pytest(argv)

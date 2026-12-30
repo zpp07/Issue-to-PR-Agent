@@ -53,6 +53,17 @@ def evidence(folder, name):
     return raw.decode("utf8")
 
 
+def acceptance_notes(data):
+    checks = [*data.get("admission", {}).get("criteria", []), *data.get("expectations", [])]
+    rows = [f"待人工核验 · {item}" for item in dict.fromkeys(checks)]
+    last = (data.get("rounds") or [{}])[-1]
+    if data.get("repro_sha256") and last.get("repro_exit") == 0:
+        rows.insert(0, "最后一轮通过冻结复现，仅覆盖该用例。")
+    if data.get("requires_tests"):
+        rows.append("题面可能要求补充测试，请核对候选是否交付回归用例。")
+    return rows
+
+
 def report(folder):
     data = result(folder)
     page = folder / "review.html"
@@ -79,6 +90,14 @@ def report(folder):
     from core.quick_recovery import diagnose
     details = diagnose(data)
     sections = f"<div><strong>任务诊断</strong><pre>{escape(details)}</pre></div>" if details else ""
+    if notes := acceptance_notes(data):
+        sections += "<div><strong>验收清单</strong><pre>" + escape("\n".join(notes)) + "</pre></div>"
+    if data["status"] == "awaiting_diff_approval":
+        try:
+            body = draft(folder)
+        except (KeyError, ValueError, OSError):
+            body = "证据不完整，请先核对原任务。"
+        sections += "<details><summary>PR 草稿 · 尚需人工审批</summary><pre>" + escape(body) + "</pre></details>"
     if data.get("triage"):
         from core.quick_triage import describe
         sections += "<div><strong>源码定位与范围依据</strong><pre>" + escape(describe(data["triage"])) + "</pre></div>"
@@ -155,14 +174,35 @@ def draft(folder):
         raise ValueError("没有通过公开验证和审查的候选")
     diff = evidence(folder, "candidate.patch")
     evidence(folder, "tests.log")
+    # Never copy arbitrary issue text, model replies or logs into a public PR.
     files = [line[6:] for line in diff.splitlines() if line.startswith("+++ b/")]
-    scope = ("Focused checks only (not the entire suite): " + ", ".join(data["environment"]["tests"])
-             if data.get("test_scope") == "focused" else "Public checks")
-    return (f"## Summary\n\nAddresses {repo}#{n}.\n\nChanged paths\n" +
-            "\n".join("- " + f for f in files[:20]) +
-            f"\n\n## Verification\n\n{scope} passed against base {data['base_commit']}.\n"
-            f"Test report SHA-256: {data['test_report_sha256']}\n"
-            f"Patch SHA-256: {data['diff_sha256']}\n\nAI-assisted change. Please review before merging.")
+    def literal(path):
+        return "\x60" + re.sub(r"[^a-zA-Z0-9_./ -]", "?", path)[:180] + "\x60"
+    scope = ("Focused checks only (not the entire suite)" if data.get("test_scope") == "focused"
+             else "Configured public checks")
+    tests = data.get("environment", {}).get("tests", [])
+    row = (data.get("rounds") or [{}])[-1]
+    aligned = bool(row.get("diff_sha256") == data["diff_sha256"] and row.get("public_exit") == 0)
+    lines = ["## Summary", "", f"Addresses {repo}#{n}.", "", "Changed paths"]
+    lines.extend("- " + literal(f) for f in files[:20])
+    symbols = list(dict.fromkeys(re.findall(r"(?m)^@@ [^@\n]+@@\s*(?:async )?(?:def|class) (\w+)", diff)))
+    if symbols:
+        lines += ["", "Diff context: " + ", ".join(literal(s) for s in symbols[:8])]
+    lines += ["", "## Verification", "", f"{scope} passed against base {data['base_commit']}."]
+    if tests:
+        lines.append("- Configured targets: " + ", ".join(literal(p) for p in tests[:10]))
+    if aligned and type(row.get("passed")) is int and type(row.get("collected")) is int:
+        lines.append(f"- {row['passed']} passed, {row['collected']} collected.")
+    if aligned and data.get("repro_sha256") and row.get("repro_exit") == 0:
+        lines.append("- Frozen reproduction failed on the base and passed on this patch.")
+    else:
+        lines.append("- No confirmed before/after reproduction in this report.")
+    lines += ["", "## Review checklist", "",
+              "- [ ] Check the issue requirements and edge cases beyond the tested inputs.",
+              "- [ ] Verify regression coverage and run upstream CI before merge.", "",
+              f"Test report SHA-256: {data['test_report_sha256']}",
+              f"Patch SHA-256: {data['diff_sha256']}", "", "AI-assisted change. Please review before merging."]
+    return "\n".join(lines)
 
 
 def publish(folder, base, confirm, publisher=None, *, fork=None):

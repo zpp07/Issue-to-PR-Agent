@@ -17,6 +17,20 @@ from core.quick_context import compact, revision_brief
 from core.quick_oracle import assertion_floor, assertion_warnings, conflict_brief, new_tests
 
 
+def transport_phase(error):
+    """Only classify typed transport errors. Do not expose provider exception text."""
+    try:
+        import httpx
+    except ImportError:
+        return "unknown"
+    cause = error.__cause__ or error
+    for typ, label in ((httpx.PoolTimeout, "pool"), (httpx.ConnectTimeout, "connect"),
+                       (httpx.WriteTimeout, "write"), (httpx.ReadTimeout, "read")):
+        if isinstance(cause, typ):
+            return label
+    return "unknown"
+
+
 class Meter:
     def __init__(self, client, args, out, summary):
         self.chat = SimpleNamespace(completions=self)
@@ -30,7 +44,8 @@ class Meter:
         args, stats = self.args, self.stats
         metrics = {}
         if args.adaptive:
-            kwargs["messages"] = compact(kwargs["messages"], metrics)
+            kwargs["messages"] = compact(kwargs["messages"], metrics, economy=(
+                self.summary.get("mode") == "economy" and self.summary.get("active_role") == "Coder"))
         remaining = args.token_limit - stats["tokens"]
         if self.stopped or stats["calls"] >= args.max_calls or remaining <= 0 or stats["estimated_rmb"] >= args.budget:
             self.stopped = True
@@ -60,11 +75,28 @@ class Meter:
                 totals[name] = totals.get(name, 0) + count
         try:
             try:
-                reply = self.provider.chat.completions.create(**kwargs)
+                try:
+                    reply = self.provider.chat.completions.create(**kwargs)
+                except Exception as first:
+                    phase = transport_phase(first)
+                    # Limit to a single pre-send failure per task. Do not replay
+                    # an ambiguous response timeout or a command/tool execution.
+                    if (phase not in ("pool", "connect") or self.summary.get("transport_retry")
+                            or getattr(self.provider, "max_retries", None) != 0
+                            or stats["calls"] >= args.max_calls):
+                        raise
+                    row["pre_send_retry"] = self.summary["transport_retry"] = dict(
+                        role=role, phase=phase, call=stats["calls"])
+                    print(f"{role} 请求在 {phase} 阶段超时，仅重试一次。", flush=True)
+                    checkpoint()
+                    stats["calls"] += 1
+                    row["call"] = stats["calls"]
+                    reply = self.provider.chat.completions.create(**kwargs)
             except Exception as exc:
                 error = type(exc).__name__
                 self.summary["model_error"] = dict(role=role, call=stats["calls"], kind=error)
                 row["error_type"] = error
+                row["transport_phase"] = self.summary["transport_phase"] = transport_phase(exc)
                 raise LLMCallError("模型请求失败 " + type(exc).__name__) from exc
             usage = getattr(reply, "usage", None)
             p, c = getattr(usage, "prompt_tokens", None), getattr(usage, "completion_tokens", None)
@@ -88,7 +120,7 @@ class Meter:
             row["seconds"] = round(time.monotonic()-start, 3)
             bucket = self.summary.setdefault("role_usage", {}).setdefault(role,
                 dict(calls=0, tokens=0, estimated_rmb=0, unknown=0, seconds=0))
-            bucket["calls"] += 1
+            bucket["calls"] += 1 + int("pre_send_retry" in row)
             bucket["tokens"] += row["tokens"] or 0
             bucket["unknown"] += int(row["tokens"] is None)
             bucket["estimated_rmb"] += row.get("estimated_rmb", 0)
@@ -114,7 +146,12 @@ def reported_exception(tree, failure, issue):
     for test in tree.body:
         if not isinstance(test, ast.FunctionDef) or not test.name.startswith("test_"):
             continue
-        for index, stmt in enumerate(test.body):
+        # Assertions inside context managers have the same source-location check.
+        statements = list(test.body)
+        for scope in ast.walk(test):
+            if isinstance(scope, ast.With):
+                statements.extend(scope.body)
+        for index, stmt in enumerate(statements):
             if not stmt.lineno <= line <= stmt.end_lineno:
                 continue
             if isinstance(stmt, ast.Assert):
@@ -224,6 +261,24 @@ class Quality:
         self.summary["review_route"] = "完整只读审查 · " + "、".join(reasons) if reasons else "单步证据审查"
         return not reasons
 
+    def finish_coder(self, workspace, metadata):
+        """Opt-in economy fast path. This stops generation, never final validation."""
+        s = self.summary
+        if (self.node or s.get("mode") != "economy" or not s.get("adaptive") or not self.repro
+                or not s.get("lightweight") or not s.get("routing") or s["routing"][-1]["route"] != "light"
+                or s["rounds"] or s.get("repro_warnings") or s.get("requires_tests")
+                or s.get("admission", {}).get("criteria") or len(s.get("expectations", [])) > 1
+                or not metadata.get("verified_tree") or metadata.get("command_exit_code") != 0):
+            return False
+        patch = candidate(workspace, self.base)
+        if (patch.tree != metadata["verified_tree"] or not patch.diff
+                or list(patch.paths) != [s["lightweight"]["path"]] or not self.brief_review(patch)):
+            return False
+        s["coder_stop"] = dict(reason="quick_tests_verified", tree=patch.tree,
+                               diff_sha256=hashlib.sha256(patch.diff.encode()).hexdigest())
+        print("同一候选的公开测试与复现均通过，结束 Coder，继续独立重验和审查。", flush=True)
+        return True
+
     def run_tests(self, workspace):
         from core.quick_recovery import selected_tests
         from core.tools import ToolResult
@@ -252,8 +307,12 @@ class Quality:
         if code == 124:
             self.summary["tool_timeout_tree"] = patch.tree
         detail = f"范围 {paths} · 退出码 {code} · 日志 {name}\n" + log[:1300] + "\n" + log[-1800:]
-        return ToolResult(detail, "error" if code else "ok",
-                          {"command_exit_code": code, "command_succeeded": code == 0, "command_timed_out": code == 124})
+        meta = dict(command_exit_code=code, command_succeeded=code == 0, command_timed_out=code == 124)
+        if (not code and self.repro and evidence.get("snapshot_unchanged")
+                and (evidence.get("junit") or {}).get("passed", 0) > 0
+                and (probe.get("junit") or {}).get("passed") == 1):
+            meta["verified_tree"] = patch.tree
+        return ToolResult(detail, "error" if code else "ok", meta)
 
     def stop(self, workspace, client, phase):
         checkpoint()

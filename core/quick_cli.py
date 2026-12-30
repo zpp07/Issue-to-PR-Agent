@@ -111,6 +111,10 @@ def fix(args, out, scratch, summary):
     node_image = getattr(args, "node_image", None)
     decision = summary["admission"] = quick_admission.classify(issue, node_image)
     summary["title"] = issue["title"]
+    summary["expectations"] = quick_admission.expectations(issue)
+    summary["requires_tests"] = bool(re.search(
+        r"\b(?:add|write|include|create|provide|update)\b[^\n.]{0,45}\btests?\b|(?:补|新增|添加|更新)测试",
+        issue["title"] + "\n" + (issue.get("body") or "")[:24000], re.I))
     if decision["blocks"]:
         summary["status"] = decision["status"]
         summary["reason"] = quick_admission.overview(decision)

@@ -26,8 +26,10 @@ def history(root):
     if not paid:
         return "暂无含模型调用的单题记录"
     lines = [f"本地单题历史 {len(rows)} 条 · 含模型调用 {len(paid)} 条 · 不含对话和批次"]
-    for mode in sorted({r.get("mode", "historical") for r in paid}):
-        group = [r for r in paid if r.get("mode", "historical") == mode]
+    def category(row):
+        return "单独续审" if row.get("review_from") else row.get("mode", "historical")
+    for mode in sorted({category(r) for r in paid}):
+        group = [r for r in paid if category(r) == mode]
         count = sum(r["status"] == "awaiting_diff_approval" for r in group)
         unknown = sum(r["usage"].get("unknown", 0) for r in group)
         cost = sum(r["usage"].get("estimated_rmb", 0) for r in group)

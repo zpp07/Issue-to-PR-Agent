@@ -73,7 +73,7 @@ def _hits(text):
                      for i, s in enumerate(parts) if s) + "\n…检索摘要，按路径和行号精读"
 
 
-def compact(messages, metrics=None):
+def compact(messages, metrics=None, *, economy=False):
     """Keep the newest read, sending only non-overlapping lines from earlier ranges."""
     view = list(messages)
     seen, ranges = set(), {}
@@ -107,6 +107,8 @@ def compact(messages, metrics=None):
                         shown.update(lines)
             if not old:
                 seen.add(key)
+        if economy and name in ("read_symbol", "read_file") and len(short) > 6400:
+            short = short[:4000] + "\n…中间内容已压缩，需要时按行读取…\n" + short[-1900:]
         if old and len(short) > 1200:
             short = short[:600] + "\n…旧结果已压缩，可按行重读…\n" + short[-500:]
         if len(short) < len(text):

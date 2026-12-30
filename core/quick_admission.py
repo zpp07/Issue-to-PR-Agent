@@ -13,6 +13,32 @@ NODE = re.compile(r"\b(typescript|javascript|node\.js|npm|jest|vitest)\b|\.[cm]?
 OTHER = re.compile(r"\b(golang|rust|java|kotlin|ruby)\b|\.(go|rs|java|kt|rb)\b", re.I)
 
 
+def expectations(issue):
+    """Extract explicit expected behavior for manual review. Ignore fenced snippets."""
+    lines, active, fence = [], False, ""
+    for raw in (issue.get("body") or "")[:24000].splitlines():
+        line = raw.strip()
+        if fence:
+            if line.startswith(fence):
+                fence = ""
+            continue
+        if line.startswith(("\x60\x60\x60", "~~~")):
+            fence = line[:3]
+            continue
+        match = re.match(r"^#*\s*\**(?:expected(?: behavio[u]?r| result| output)?|acceptance criteria|预期(?:结果|行为)?|验收标准)\**(?:\s*[:：]\s*(.*))?$", line, re.I)
+        if match:
+            active, line = True, (match[1] or "").strip()
+        elif line.startswith("#") or re.match(r"^(actual|steps|实际)\b", line, re.I):
+            active = False
+        if active and line:
+            item = re.sub(r"^(?:[-*] |\d+[.)] )", "", line).strip()[:240]
+            if item and item not in lines:
+                lines.append(item)
+        if len(lines) == 10:
+            break
+    return lines
+
+
 def classify(issue, node_image=None):
     title = issue["title"][:512]
     body = (issue.get("body") or "")[:24000]

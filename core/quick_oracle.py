@@ -41,6 +41,13 @@ def assertion_warnings(tree: ast.Module, issue="") -> list[str]:
     for statement in ast.walk(tree):
         if not isinstance(statement, ast.Assert):
             continue
+        test = statement.test
+        if (isinstance(test, ast.Constant) and test.value is True
+                or isinstance(test, ast.Compare) and len(test.ops) == 1
+                and isinstance(test.ops[0], (ast.Eq, ast.Is))
+                and isinstance(test.left, ast.Name) and isinstance(test.comparators[0], ast.Name)
+                and test.left.id == test.comparators[0].id):
+            warnings.setdefault("tautology", f"第 {statement.lineno} 行断言未提供独立预期。")
         for expr in ast.walk(statement.test):
             if isinstance(expr, ast.Compare) and any(isinstance(op, ast.Eq) for op in expr.ops):
                 for node in [expr.left, *expr.comparators]:

@@ -113,7 +113,7 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
                        review_evidence: Callable[[], str] | None = None,
                        max_tokens=None, max_cost_rmb=None, on_usage=None, validation_failed=None,
                        focused_review=None, halt=None, on_role=None, coder_steps=None, reviewer_steps=None,
-                       revision_evidence=None, initial_excerpt=""):
+                       revision_evidence=None, initial_excerpt="", verified_stop=None):
     """Coder 修 → Reviewer 查 → 不通过喂回意见，最多 max_rounds 轮。
 
     返回 (passed, review_issues, rounds, usage)。
@@ -164,6 +164,7 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
             execute_tool=bound_executor, max_tokens=max_tokens, max_cost_rmb=max_cost_rmb,
             on_usage=on_usage,
             on_event=phase_callback("coder", round_num),
+            **({"verified_stop": verified_stop} if verified_stop and round_num == 1 else {}),
             no_progress_after=_decision_step(limit) if coder_tools.has("progress_decision") and round_num == 1 else None,
             no_progress_prompt=CODER_PROGRESS_PROMPT,
         )

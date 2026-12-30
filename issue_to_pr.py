@@ -383,6 +383,7 @@ class IssueToPRService:
             **({"halt": lambda phase: quick.stop(workspace, self.client, phase), "on_role": quick.role} if quick else {}),
             **({"coder_steps": lambda: quick.coder_steps(self.client),
                 "initial_excerpt": quick.baseline_excerpt,
+                "verified_stop": lambda meta: quick.finish_coder(workspace, meta),
                 "revision_evidence": lambda: quick.revision_evidence,
                 "reviewer_steps": lambda: self.client.args.max_calls - self.client.stats["calls"]}
                if quick and quick.summary.get("adaptive") and quick.summary.get("routing") else {}),
