@@ -13,7 +13,7 @@ from core.search import build_code_search
 from core.verification import verify_public
 from core.quick_progress import Progress
 from core.quick_control import checkpoint
-from core.quick_context import compact, revision_brief
+from core.quick_context import compact, failure_excerpt, revision_brief
 from core.quick_oracle import assertion_floor, assertion_warnings, conflict_brief, new_tests
 
 
@@ -234,16 +234,26 @@ class Quality:
         """Keep a correction window for short runs without extending the Meter."""
         left = max(0, client.args.max_calls - client.stats["calls"])
         rounds = len(self.summary["rounds"])
-        full = self.summary["routing"][-1]["route"] == "full" or not self.repro or rounds > 0
+        route = self.summary["routing"][-1]["route"]
+        # A failed first attempt always escalates to full review. Budget for
+        # that up front on investigations and multi-file plans.
+        complex_plan = (route == "standard" or self.summary.get("planned_files", 1) > 1)
+        full = (route == "full" or not self.repro or rounds > 0 or
+                (complex_plan and left >= 10 and self.summary["round_limit"] > 1))
         # One last request can review a tiny reproduced fix, but not a full investigation.
         review = min(3, left - 2) if full and left >= 4 else int(not full and left >= 2)
         spare = left - review
         # Leave a small read/edit/test window after a failed public check.
         revision = (min(4, spare // 3) if spare >= 7 and
                     rounds + 1 < self.summary["round_limit"] else 0)
+        if revision and full and spare >= 10:
+            revision = 4
         steps = max(1, min(15, spare - revision))
         self.summary.setdefault("step_allocations", []).append(dict(
             remaining=left, coder=steps, revision=revision, review=review))
+        if not rounds and full and revision >= 3 and not self.node and steps < 15:
+            # Only borrow from the correction window while no patch exists.
+            self.summary["step_allocations"][-1]["edit_reserve"] = min(2, 15 - steps, revision - 2)
         return steps
 
     def brief_review(self, patch):
@@ -309,7 +319,7 @@ class Quality:
         (self.out / name).write_text(log, encoding="utf8")
         if code == 124:
             self.summary["tool_timeout_tree"] = patch.tree
-        detail = f"范围 {paths} · 退出码 {code} · 日志 {name}\n" + log[:1300] + "\n" + log[-1800:]
+        detail = f"范围 {paths} · 退出码 {code} · 日志 {name}\n" + failure_excerpt(log, 3100)
         meta = dict(command_exit_code=code, command_succeeded=code == 0, command_timed_out=code == 124)
         if (not code and self.repro and evidence.get("snapshot_unchanged")
                 and (evidence.get("junit") or {}).get("passed", 0) > 0
@@ -487,6 +497,10 @@ class Quality:
             ]).stdout
             self.revision_evidence = revision_brief(patch, public_log, repro_log, context=context,
                                                     conflict=conflict)
+            if row.get("repro_exit") and code != 124:
+                self.revision_evidence += (
+                    "\n冻结复现未通过。按原始输入顺序逐步推导状态与边界，找出首次偏离的分支，"
+                    "核对相邻调用方，修正实现并保留已有回归。不得更改冻结测试。")
         (folder / "evidence.json").write_text(json.dumps(dict(row, verification=evidence), indent=2), encoding="utf8")
         return code, log
 

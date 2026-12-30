@@ -133,6 +133,7 @@ def run_agent(
     on_usage: Callable[[int, int], None] | None = None,
     allow_omitted_positive_review_issues: bool = False,
     validate_plan_finish: Callable[[dict], None] | None = None,
+    edit_reserve=0,
 ):
     """
     通用 agent 循环。
@@ -216,7 +217,15 @@ def run_agent(
 
     update_patch_state()
 
+    retryable_edit = False
     for step in range(max_steps):
+        if edit_reserve and step >= max_steps - edit_reserve:
+            if successful_mutation or not retryable_edit:
+                break
+            messages.append({"role": "user", "content": (
+                f"尚无成功修改，精确替换未匹配。剩余纠错机会 {max_steps-step} 次。"
+                "请核对刚才的原文、缩进和唯一上下文后再替换，不要重复提交相同参数。"
+                "证据不足则结束。")})
         if max_tokens is not None and usage.total_tokens >= max_tokens:
             set_exit("max_tokens")
             return {"result": "任务 token 预算已用尽"}, usage
@@ -378,6 +387,10 @@ def run_agent(
                     result = f"工具执行出错：{e}"
 
             structured_result = normalize_tool_result(result, name)
+            if name in ("replace_text", "write_file", "run_command", "run_tests"):
+                retryable_edit = (
+                    name == "replace_text" and structured_result.status == "rejected"
+                    and structured_result.metadata.get("edit_rejection") in ("no_match", "multiple_matches"))
             if rejected_plan:
                 run_state["last_plan_rejection"] = structured_result.content
             if rejected_as_unavailable:
@@ -393,7 +406,7 @@ def run_agent(
                 # File/search results may contain source code. Keep only their
                 # size; mutation and command outcomes are safe and useful for
                 # diagnosing rejected edits or failed verification commands.
-                if name not in {"read_file", "search_code"} or rendered.startswith(
+                if name not in {"read_file", "search_code", "replace_text"} or rendered.startswith(
                     "代码检索预算已耗尽"
                 ):
                     trace_record["result_preview"] = rendered[:300]

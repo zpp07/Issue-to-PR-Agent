@@ -387,6 +387,7 @@ class IssueToPRService:
             coder_tools=coder_tools, reviewer_tools=SEARCH_REVIEWER_TOOLS,
             **({"halt": lambda phase: quick.stop(workspace, self.client, phase), "on_role": quick.role} if quick else {}),
             **({"coder_steps": lambda: quick.coder_steps(self.client),
+                "edit_reserve": lambda: quick.summary["step_allocations"][-1].get("edit_reserve", 0),
                 "initial_excerpt": quick.baseline_excerpt,
                 "verified_stop": lambda meta: quick.finish_coder(workspace, meta),
                 "revision_evidence": lambda: quick.revision_evidence,

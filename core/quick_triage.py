@@ -30,13 +30,78 @@ def names(source):
     return defs, imports
 
 
+def _class_targets(targets, preferred, sources):
+    """Map explicit class APIs to issue-named members, including property setters."""
+    result = []
+    for row in targets:
+        path = row["path"]
+        parts = Path(path).parts
+        packages = parts[int(parts[0] == "src"):-1]
+        if not packages or not preferred.intersection(row["symbols"]):
+            continue
+        try:
+            tree = ast.parse(sources[path])
+        except (SyntaxError, ValueError, RecursionError):
+            continue
+        for cls in tree.body:
+            if not isinstance(cls, ast.ClassDef):
+                continue
+            members = {m.name for m in cls.body if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef))}
+            hits = preferred & members
+            if hits:
+                result.append((path, packages, cls.name, hits))
+    # A package may expose a concrete subclass instead of its mixin. Follow
+    # only a single explicit sibling import in another issue-matched source.
+    for path, packages, name, hits in tuple(result):
+        for other, raw in sources.items():
+            if (Path(other).parent != Path(path).parent or other == path
+                    or name.encode() not in raw):
+                continue
+            try:
+                tree = ast.parse(raw)
+            except (SyntaxError, ValueError, RecursionError):
+                continue
+            aliases = {x.asname or x.name for n in tree.body if isinstance(n, ast.ImportFrom)
+                       and n.level == 1 and n.module == Path(path).stem for x in n.names if x.name == name}
+            for cls in tree.body:
+                if isinstance(cls, ast.ClassDef) and any(isinstance(b, ast.Name) and b.id in aliases
+                                                        for b in cls.bases):
+                    result.append((path, packages, cls.name, hits))
+    return result
+
+
+def _class_tests(raw, targets):
+    """Require package import, class use and an actual member access in the test file."""
+    if not any(name.encode() in raw for _, _, name, _ in targets):
+        return
+    try:
+        tree = ast.parse(raw)
+    except (SyntaxError, ValueError, RecursionError):
+        return
+    used, attributes, imports = set(), set(), set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            used.add(node.id)
+        elif isinstance(node, ast.Attribute):
+            attributes.add(node.attr)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            imports.update((tuple(node.module.split(".")), x.name, x.asname or x.name) for x in node.names)
+    for path, packages, name, members in targets:
+        hits = sorted(members & attributes)
+        if hits and any(cls == name and alias in used and packages[:len(pkg)] == pkg
+                        for pkg, cls, alias in imports):
+            yield path, f"导入并使用 {name} · 访问 {', '.join(hits)}"
+
+
 def analyze(root, env, issue):
     files = sorted(git_run(root, ["ls-files", "-z", "--", "*.py"]).stdout.split("\0"))
     title = issue["title"][:512]
     body = (issue.get("body") or "")[:16000]
-    words = set(re.findall(r"[A-Za-z_]\w{3,}", title + "\n" + body))
+    # Short uppercase API names are often the only unambiguous locator in a title.
+    acronyms = set(re.findall(r"\b[A-Z]{3}\b", title)) - {"API", "URL", "CLI", "SDK"}
+    words = set(re.findall(r"[A-Za-z_]\w{3,}", title + "\n" + body)) | acronyms
     words -= set("test pytest http https example error import from return None True False github self main assert setup __init__".split())
-    preferred = set(re.findall(r"[A-Za-z_]\w{3,}", title)) & words
+    preferred = (set(re.findall(r"[A-Za-z_]\w{3,}", title)) & words) | acronyms
     test_files, modules = [], []
     for path in files:
         if not path or not path.isprintable() or any(p.startswith(".") for p in path.split("/")):
@@ -61,7 +126,7 @@ def analyze(root, env, issue):
             remaining -= len(raw)
             yield path, raw
 
-    ranked = []
+    ranked, sources = [], {}
     seen = 0
     for path, raw in read(modules):
         seen += 1
@@ -75,6 +140,7 @@ def analyze(root, env, issue):
         weight += sum(6 if name in preferred else 2 for name in matches)
         if weight:
             ranked.append(dict(path=path, score=weight, symbols=dict(list(matches.items())[:15])))
+            sources[path] = raw
     ranked.sort(key=lambda r: (-r["score"],r["path"]))
     targets = [r for r in ranked[:4] if r["score"] >= max(5, ranked[0]["score"] * .65)]
     anchors = {Path(r["path"]).stem for r in targets} - {"__init__", "base", "main", "utils", "common"}
@@ -84,12 +150,16 @@ def analyze(root, env, issue):
     for_module = {m: [] for m in sorted(anchors)}
     symbols = {m: {name for r in targets if Path(r["path"]).stem == m
                    for name in r["symbols"] if name in preferred} for m in anchors}
+    fallback = _class_targets(targets, preferred, {r["path"]: sources[r["path"]] for r in ranked[:8]})
+    indirect = []
     if anchors:
         for path, raw in read(test_files):
             stem = Path(path).stem.removeprefix("test_").removesuffix("_test")
             matched = {stem} & anchors
             if any(name.encode() in raw for name in anchors):
                 matched.update(names(raw)[1] & anchors)
+            if not matched and fallback:
+                indirect.extend((path, source, why) for source, why in _class_tests(raw, fallback))
             for module in matched:
                 hits = []
                 for name in sorted(symbols[module]):
@@ -107,7 +177,13 @@ def analyze(root, env, issue):
                 reason += " · " + ", ".join(hits)
             related[path] = reason if path not in related else related[path] + " / " + reason
             covered.add(module)
-    return dict(covered_sources=[r["path"] for r in targets if Path(r["path"]).stem in covered],
+    covered_paths = {r["path"] for r in targets if Path(r["path"]).stem in covered}
+    # Decide before execution. Never remove a failing file or retry with a weaker scope.
+    if not related and indirect and {src for _, src, _ in indirect} == {r["path"] for r in targets}:
+        for path, source, reason in indirect:
+            related[path] = reason if path not in related else related[path] + " / " + reason
+            covered_paths.add(source)
+    return dict(covered_sources=[r["path"] for r in targets if r["path"] in covered_paths],
                 warnings=assess(issue), sources=ranked[:8], tests=related,
                 inspected=seen, modules=len(modules), test_files=len(test_files))
 

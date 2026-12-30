@@ -193,6 +193,10 @@ def diagnose(data):
         lines.append("曾在发送前超时，计入一次额外尝试。未重放工具调用。")
     if data.get("coder_stop"):
         lines.append("Coder 已在同版本测试与复现通过后提前结束。最终状态以工作流重验和审查为准。")
+    if edits := data.get("edit_counts"):
+        labels = {"applied": "生效", "no_match": "未匹配", "multiple_matches": "匹配不唯一",
+                  "not_in_plan": "计划外", "outside_workspace": "越界", "other": "其他未生效"}
+        lines.append("精确替换 · " + "、".join(f"{label} {edits[k]} 次" for k, label in labels.items() if edits.get(k)))
     for warning in data.get("repro_warnings", []):
         lines.append("复现断言需人工核对 · " + warning)
     if data.get("routing"):
@@ -201,6 +205,8 @@ def diagnose(data):
     for i, budget in enumerate(data.get("step_allocations", []), 1):
         lines.append(f"第 {i} 轮 · 剩余 {budget['remaining']} 次 · Coder 上限 {budget['coder']} 次 · "
                      f"计划预留修订 {budget['revision']} 次、审查 {budget['review']} 次")
+        if budget.get("edit_reserve"):
+            lines.append(f"仅在无成功修改且精确替换未命中时，可从修订预留中借用至多 {budget['edit_reserve']} 次。")
     if data.get("repro_retry"):
         lines.append("首次复现无效，已请求一次修正 · " + data["repro_retry"])
     if data.get("handoff"):

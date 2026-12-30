@@ -113,7 +113,8 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
                        review_evidence: Callable[[], str] | None = None,
                        max_tokens=None, max_cost_rmb=None, on_usage=None, validation_failed=None,
                        focused_review=None, halt=None, on_role=None, coder_steps=None, reviewer_steps=None,
-                       revision_evidence=None, initial_excerpt="", verified_stop=None):
+                       revision_evidence=None, initial_excerpt="", verified_stop=None,
+                       edit_reserve=None):
     """Coder 修 → Reviewer 查 → 不通过喂回意见，最多 max_rounds 轮。
 
     返回 (passed, review_issues, rounds, usage)。
@@ -151,6 +152,7 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
         if verbose:
             print("[Coder] 修复中...")
         limit = coder_steps() if coder_steps else None
+        reserve = edit_reserve() if edit_reserve and round_num == 1 else 0
         prompt = CODER_PROMPT
         if limit is not None:
             prompt += (f"\n本轮最多 {limit} 次请求。证据充分后先完成最小闭合修改，新增引用必须有定义。"
@@ -160,7 +162,7 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
                 prompt += "优先使用已验证片段修订，只补读缺失的具体行。证据不足时说明缺口。"
         coder_result, usage = run_agent(
             client, prompt, coder_tools, coder_task,
-            **({"max_steps": limit} if limit is not None else {}),
+            **({"max_steps": limit + reserve, "edit_reserve": reserve} if limit is not None else {}),
             model=model, usage=usage, trace=trace,
             execute_tool=bound_executor, max_tokens=max_tokens, max_cost_rmb=max_cost_rmb,
             on_usage=on_usage,

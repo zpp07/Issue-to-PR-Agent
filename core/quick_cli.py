@@ -260,11 +260,24 @@ def fix(args, out, scratch, summary):
     quality = Quality(out, summary, env, sandbox, base)
     from core.quick_context import PlanEvidence
     locations = PlanEvidence() if args.adaptive and not node else None
+
+    def observe(record):
+        if locations:
+            locations.observe(record)
+        if record.get("phase") == "coder" and record.get("action") == "replace_text":
+            counts = summary.setdefault("edit_counts", {})
+            reason = record.get("edit_rejection")
+            if record.get("mutation_applied"):
+                reason = "applied"
+            elif reason not in ("no_match", "multiple_matches", "not_in_plan", "outside_workspace"):
+                reason = "other"
+            counts[reason] = counts.get(reason, 0) + 1
+
     profile = {"quick": quality, "checkpoint": quality.checkpoint, "adaptive": args.adaptive,
                "sandbox": sandbox, "test_paths": env.tests, "pythonpath": env.pythonpath,
                "load_conftest": True, "include_new_test_modules": not is_node}
     service = IssueToPRService(workflow, client, model=getattr(args, "model", None), sandbox=sandbox,
-                               trace=locations.observe if locations else None,
+                               trace=observe,
                                public_verification_timeout=seconds, verification_profile=lambda _: profile)
     text = (f"GitHub Issue {repo}#{number}: {issue['title']}\n\n{issue['body']}\n\n"
             f"Source: {issue['html_url']}\n快速模式仅允许修改普通 Python 源文件，"
@@ -314,7 +327,12 @@ def fix(args, out, scratch, summary):
     if args.adaptive:
         text += ("\n限制计划步骤为简短要点。定位后尽早提交计划。"
                  "若已有冻结测试，请勿复制或修改它。优先只做最小源文件修改，避免重写整个文件。")
-        if quality.repro and not node and args.mode == "economy":
+        if not node:
+            text += "\naffected_files 只列实际修改的源码和必要的新文件，不要列出用于验证的现有测试。"
+            extra = f"tests/test_regression_{number}.py"
+            if (root/"tests").is_dir() and not (root/extra).exists() and (root/extra).resolve() == root/extra:
+                text += f"如确需新增回归，可在计划中申请 {extra}。"
+        if quality.repro and not node:
             text += ("\n冻结复现已是必须通过的回归。若题面要求补测试或确有未覆盖行为，"
                      "为它新增精简测试，逐条从输入推导预期，勿添加未约定的行为或重复测试。"
                      "先完成生产修改，再验证。")
@@ -385,6 +403,7 @@ def fix(args, out, scratch, summary):
             summary["status"] = "plan_rejected"
             return 2
     workflow.approve_plan(tid, digest, "quick-policy" if args.auto else "local-user", "approved")
+    summary["planned_files"] = len(plan["affected_files"])
     if locations:
         summary["handoff"] = locations.handoff(plan, summary)
         save_json(out / "handoff.json", summary["handoff"])

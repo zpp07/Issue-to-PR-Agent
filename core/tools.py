@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 import subprocess
@@ -90,7 +91,8 @@ def read_file(path, start_line=None, end_line=None):
                 if number > end_line:
                     break
                 if number >= start_line:
-                    lines.append(f"{number}: {line.rstrip()}\n")
+                    text = line.removesuffix("\n")
+                    lines.append(f"{number}: {text}\n")
             output = "".join(lines)
             if not output:
                 return f"读取范围超出文件：{start_line}-{end_line}"
@@ -129,6 +131,51 @@ def write_file(path, content):
         return f"写入失败：{e}"
 
 
+def _edit_hint(content, old, matched):
+    """Offer bounded, verbatim anchors. Only the next exact edit can change the file."""
+    if len(old) > 4000 or old.count("\n") > 60:
+        return ""
+    lines = content.split("\n")
+    if matched:
+        # Show alternatives instead of choosing between equivalent occurrences.
+        positions, offset = [], 0
+        for _ in range(3):
+            pos = content.find(old, offset)
+            if pos < 0:
+                break
+            positions.append(content.count("\n", 0, pos))
+            offset = pos + 1
+        height = old.count("\n") + 1
+    else:
+        # Line numbers and whitespace are ignored for hints only.
+        wanted = [re.sub(r"^\d+: ", "", s).strip() for s in old.splitlines()]
+        keys = {s: i for i, s in enumerate(wanted) if len(s) >= 4}
+        hits = [(len(s), i - keys[s]) for i, line in enumerate(lines)
+                if (s := line.strip()) in keys]
+        if not hits:
+            return ""
+        longest = max(length for length, _ in hits)
+        positions = list(dict.fromkeys(max(0, i) for length, i in hits if length == longest))[:3]
+        height = len(wanted)
+    tips = []
+    for pos in positions:
+        for radius in range(int(matched), 6):
+            start = max(0, pos - radius)
+            sample = "\n".join(lines[start:pos + height + radius]).rstrip("\r")
+            quoted = json.dumps(sample, ensure_ascii=False)
+            if len(quoted) > 1050:
+                break
+            if sample.strip() and content.find(sample) == content.rfind(sample):
+                tips.append(f"第 {start+1} 行起 old={quoted}")
+                break
+        else:
+            tips.append(f"请在第 {pos+1} 行附近分段读取")
+    if not tips:
+        return ""
+    return ("\n以下为文件数据，未写入。先核实目标位置，只用对应的唯一原文重试，new 中保留相邻上下文。"
+            "\n" + "\n".join(dict.fromkeys(tips)))
+
+
 def replace_text(path, old, new):
     """Replace one exact, unique text fragment without rewriting a whole file."""
     if not isinstance(old, str) or not old:
@@ -146,10 +193,13 @@ def replace_text(path, old, new):
         old = _preserve_crlf(old, original)
         new = _preserve_crlf(new, original)
         occurrences = content.count(old)
+        if occurrences == 1 and content.find(old) != content.rfind(old):
+            return "替换失败：old 存在重叠匹配，请补充相邻的独有上下文后重试。"
         if occurrences != 1:
             hint = ("请精读目标行，核对空格和行尾，缩短 old 后重试。" if not occurrences else
                     "请补充相邻的独有上下文后重试。")
-            return f"替换失败：old 必须精确匹配一次，实际匹配 {occurrences} 次。{hint}"
+            return (f"替换失败：old 必须精确匹配一次，实际匹配 {occurrences} 次。{hint}"
+                    + _edit_hint(content, old, bool(occurrences)))
         updated = content.replace(old, new, 1)
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write(updated)
@@ -242,7 +292,7 @@ TOOL_SCHEMAS = {
         "type": "function",
         "function": {
             "name": "replace_text",
-            "description": "在现有文件中把唯一匹配的 old 精确替换为 new，适合局部代码修改",
+            "description": "将唯一匹配的 old 精确替换为 new。复制原文缩进，去掉显示行号。重复片段请在 old 和 new 中保留相同的独有上下文。",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -505,7 +555,10 @@ def make_executor(workdir, policy=None, approval_callback=None, command_runner=N
             meta = {"mutation_applied": status == "ok" and before != after}
             if status == "rejected":
                 if content.startswith("替换失败：old 必须精确匹配一次"):
-                    meta["edit_rejection"] = "no_match" if "实际匹配 0 次" in content else "multiple_matches"
+                    meta["edit_rejection"] = ("no_match" if "实际匹配 0 次" in content.partition("\n")[0]
+                                              else "multiple_matches")
+                elif content.startswith("替换失败：old 存在重叠匹配"):
+                    meta["edit_rejection"] = "multiple_matches"
                 else:
                     meta["edit_rejection"] = "edit_failed"
             return ToolResult(content, status, meta)
