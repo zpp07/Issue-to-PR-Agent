@@ -64,7 +64,7 @@ def test_no_repeat_validation_on_timed_out_tree(tmp_path):
     assert not state.get("final_check_tree")
 
 
-@pytest.mark.parametrize("retry", ["none", "syntax", "plan", "drift", "low_budget", "revision", "empty"])
+@pytest.mark.parametrize("retry", ["none", "syntax", "plan", "drift", "low_budget", "revision", "empty", "verified"])
 def test_economy_reaches_review_with_one_request_left(tmp_path, monkeypatch, retry):
     bad = "raise OverflowError('too big')"
 
@@ -91,6 +91,8 @@ def test_economy_reaches_review_with_one_request_left(tmp_path, monkeypatch, ret
         response("replace_text",path="scale.py",old=bad,new="return n // 2"),
         response("review_finish",passed=True,issues=[]),
     ]
+    if retry == "verified":
+        replies.insert(-1, response("run_tests"))
     if retry == "syntax":
         replies.insert(0, NS(usage=NS(prompt_tokens=10,completion_tokens=5),
                              choices=[NS(message=NS(content="def test_bad(:"))]))
@@ -120,7 +122,7 @@ def test_economy_reaches_review_with_one_request_left(tmp_path, monkeypatch, ret
     monkeypatch.setattr(cli,"make_client",lambda **_: NS(chat=NS(completions=NS(create=request))))
     code = cli.main(["fix", URL, "--smart", "--auto", "--mode", "economy", "--reproduce",
                      "--python", f"3.{sys.version_info.minor}", "--max-calls",
-                     "20" if retry in ("plan", "revision") else "7" if retry == "syntax" else "6",
+                     "20" if retry in ("plan", "revision") else "9" if retry == "verified" else "7" if retry == "syntax" else "6",
                      "--output", str(tmp_path), "--min-free-mib", "1"])
     result, = tmp_path.glob("*/result.json")
     row = json.loads(result.read_bytes())
@@ -160,6 +162,15 @@ def test_economy_reaches_review_with_one_request_left(tmp_path, monkeypatch, ret
         assert row["usage"]["unknown"] == 0
         return
     assert row["rounds"][0]["repro_exit"] == 0
+    if retry == "verified":
+        assert row["coder_stop"]["tree"] == row["rounds"][0]["tree"]
+        assert row["coder_stop"]["diff_sha256"] == row["diff_sha256"]
+        assert row["role_usage"]["Coder"]["calls"] == 2
+        assert row["role_usage"]["Reviewer"]["calls"] == 1
+        assert row["rounds"][0]["public_exit"] == 0
+        assert (result.parent / "coder-1.log").is_file()
+        assert (result.parent / "round-1/public.log").is_file()
+        return
     assert len(requests) == row["usage"]["calls"] == {"none":6,"syntax":7,"plan":8}[retry]
     if retry != "plan":
         assert [s["function"]["name"] for s in requests[-3]["tools"]] == ["plan_finish"]

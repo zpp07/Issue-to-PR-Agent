@@ -147,7 +147,9 @@ def replace_text(path, old, new):
         new = _preserve_crlf(new, original)
         occurrences = content.count(old)
         if occurrences != 1:
-            return f"替换失败：old 必须精确匹配一次，实际匹配 {occurrences} 次"
+            hint = ("请精读目标行，核对空格和行尾，缩短 old 后重试。" if not occurrences else
+                    "请补充相邻的独有上下文后重试。")
+            return f"替换失败：old 必须精确匹配一次，实际匹配 {occurrences} 次。{hint}"
         updated = content.replace(old, new, 1)
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write(updated)
@@ -489,16 +491,24 @@ def make_executor(workdir, policy=None, approval_callback=None, command_runner=N
         elif name == "replace_text":
             p, inside = check_inside(args["path"])
             if not inside:
-                return ToolResult(f"拒绝写入：路径 {p} 在工作区之外", "rejected")
+                return ToolResult(f"拒绝写入：路径 {p} 在工作区之外", "rejected",
+                                  {"edit_rejection": "outside_workspace"})
             if allowed_writes is not None and os.path.normcase(p) not in allowed_writes:
-                return ToolResult(f"拒绝写入：路径 {p} 不在本任务的写入 allowlist", "rejected")
+                return ToolResult(f"拒绝写入：路径 {p} 不在本任务的写入 allowlist", "rejected",
+                                  {"edit_rejection": "not_in_plan"})
             before = Path(p).read_bytes() if Path(p).is_file() else None
             content = replace_text(p, args["old"], args["new"])
             status = "rejected" if content.startswith("替换失败") else "ok"
             after = Path(p).read_bytes() if status == "ok" and Path(p).is_file() else before
             if before != after:
                 invalidate_search()
-            return ToolResult(content, status, {"mutation_applied": status == "ok" and before != after})
+            meta = {"mutation_applied": status == "ok" and before != after}
+            if status == "rejected":
+                if content.startswith("替换失败：old 必须精确匹配一次"):
+                    meta["edit_rejection"] = "no_match" if "实际匹配 0 次" in content else "multiple_matches"
+                else:
+                    meta["edit_rejection"] = "edit_failed"
+            return ToolResult(content, status, meta)
         elif name == "run_command":
             argv = args.get("argv")
             if policy is not None:

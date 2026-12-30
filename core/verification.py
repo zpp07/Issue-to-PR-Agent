@@ -42,6 +42,16 @@ with tempfile.TemporaryDirectory() as temp:
     env = dict(os.environ, PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
     env.pop("PYTEST_ADDOPTS", None)
     options = ["-o", "addopts=", "-p", "no:cacheprovider", "-q"] + PYTEST_OPTIONS
+    if LOCAL_VERIFY:
+        # A trusted local snapshot may live under another project's TMP.
+        # Keep pytest from collecting parent conftests and sibling worktrees.
+        env.pop("PYTEST_PLUGINS", None)
+        options.extend(["--rootdir=.", "--confcutdir=."])
+        if not any(Path(name).is_file() for name in
+                   ("pytest.toml", ".pytest.toml", "pytest.ini", ".pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg")):
+            config = Path(temp) / "pytest.ini"
+            config.write_text("[pytest]", encoding="utf-8")
+            options.extend(["-c", str(config)])
     collector = '''
 import json
 from pathlib import Path
@@ -240,7 +250,7 @@ def verify_public(workspace: Path, test_paths: list[str], sandbox, *,
                     progress("Docker 独立收集结束，执行测试并生成 JUnit 报告")
 
             streaming["on_line"] = on_line
-    harness = f"REPRO_MODE = {repro is not None}\nPYTEST_OPTIONS = {options!r}\nCOLLECTION_NOTICE = {notice!r}\n" + _HARNESS
+    harness = f"LOCAL_VERIFY = {sandbox is None}\nREPRO_MODE = {repro is not None}\nPYTEST_OPTIONS = {options!r}\nCOLLECTION_NOTICE = {notice!r}\n" + _HARNESS
     if expected_python is not None:
         harness = ("import sys\nif '%d.%d'%sys.version_info[:2] != " + repr(expected_python)
                    + ": sys.exit('Runner Python version mismatch')\n" + harness)

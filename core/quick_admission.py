@@ -130,9 +130,9 @@ def forecast(root, issue, mode, model, prior):
 
 def require_runtime(paid):
     import os
-    from core.quick_doctor import _probe
+    from core.quick_doctor import docker_linux
     from core.sandbox import DockerSandbox
-    if _probe(DockerSandbox().docker_binary, "info", "--format", "{{.OSType}}") != "linux":
-        raise RuntimeError("Docker Linux 引擎不可用。请启动 Docker Desktop，/doctor 就绪后重新 /go")
+    if not docker_linux(DockerSandbox().docker_binary):
+        raise RuntimeError("未确认 Docker Linux 引擎就绪。请检查 Docker Desktop 启动状态和连接，/doctor 就绪后重新 /go")
     if paid and not os.getenv("DEEPSEEK_API_KEY", "").strip():
         raise RuntimeError("缺少模型密钥，请配置 DEEPSEEK_API_KEY 后重新启动。/go 可免费预检")

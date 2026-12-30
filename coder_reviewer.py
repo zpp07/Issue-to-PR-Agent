@@ -154,7 +154,8 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
         prompt = CODER_PROMPT
         if limit is not None:
             prompt += (f"\n本轮最多 {limit} 次请求。证据充分后先完成最小闭合修改，新增引用必须有定义。"
-                       "对照复现用例逐项核对相关分支，避免重复浏览。系统会在本轮结束后独立验证候选。")
+                       "对照复现用例逐项核对相关分支，保留可选参数在缺省值、None 和空输入下的原有行为，"
+                       "除非题面明确要求改变。避免重复浏览。系统会在本轮结束后独立验证候选。")
             if round_num > 1:
                 prompt += "优先使用已验证片段修订，只补读缺失的具体行。证据不足时说明缺口。"
         coder_result, usage = run_agent(

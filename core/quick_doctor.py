@@ -11,10 +11,16 @@ from core.client import _load_env, resolve_model
 
 def _probe(*command):
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=3, errors="replace")
+        # Docker Desktop can take several seconds to answer during startup.
+        timeout = 10 if command[1:2] == ("version",) else 3
+        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, errors="replace")
     except (OSError, subprocess.TimeoutExpired):
         return ""
     return result.stdout.strip() if result.returncode == 0 else ""
+
+
+def docker_linux(binary="docker"):
+    return _probe(binary, "version", "--format", "{{.Server.Os}}") == "linux"
 
 
 def diagnose(root):
@@ -23,7 +29,7 @@ def diagnose(root):
     while not probe.exists() and probe.parent != probe:
         probe = probe.parent
     git = bool(_probe("git", "--version"))
-    linux = _probe("docker", "info", "--format", "{{.OSType}}") == "linux"
+    linux = docker_linux()
     free = shutil.disk_usage(probe).free // 2**20
     key = bool(os.getenv("DEEPSEEK_API_KEY", "").strip())
     from core.quick_auth import source

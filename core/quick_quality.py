@@ -147,20 +147,23 @@ def reported_exception(tree, failure, issue):
         if not isinstance(test, ast.FunctionDef) or not test.name.startswith("test_"):
             continue
         # Assertions inside context managers have the same source-location check.
-        statements = list(test.body)
-        for scope in ast.walk(test):
-            if isinstance(scope, ast.With):
-                statements.extend(scope.body)
+        statements = test.body
+        while True:
+            scope = next((s for s in statements if isinstance(s, ast.With)
+                          and s.lineno < line <= s.end_lineno), None)
+            if scope is None:
+                break
+            statements = scope.body
         for index, stmt in enumerate(statements):
             if not stmt.lineno <= line <= stmt.end_lineno:
                 continue
             if isinstance(stmt, ast.Assert):
                 expression = stmt.test
             elif (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1
-                  and isinstance(stmt.targets[0], ast.Name) and index + 1 < len(test.body)
-                  and isinstance(test.body[index+1], ast.Assert)
+                  and isinstance(stmt.targets[0], ast.Name) and index + 1 < len(statements)
+                  and isinstance(statements[index+1], ast.Assert)
                   and any(isinstance(ref, ast.Name) and ref.id == stmt.targets[0].id
-                          for ref in ast.walk(test.body[index+1].test))):
+                          for ref in ast.walk(statements[index+1].test))):
                 expression = stmt.value
             else:
                 continue

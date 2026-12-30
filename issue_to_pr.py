@@ -85,6 +85,11 @@ def _public_agent_event(record: dict[str, Any]) -> dict[str, Any]:
     exit_reason = record.get("exit_reason")
     if isinstance(exit_reason, str) and exit_reason in _PUBLIC_EXIT_REASONS:
         payload["exit_reason"] = exit_reason
+    reason = record.get("edit_rejection")
+    if action == "replace_text" and status == "rejected" and isinstance(reason, str) and reason in {
+        "outside_workspace", "not_in_plan", "no_match", "multiple_matches", "edit_failed",
+    }:
+        payload["edit_rejection"] = reason
     for key in ("mutation_applied", "retryable"):
         value = record.get(key)
         if type(value) is bool:
