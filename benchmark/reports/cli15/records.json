@@ -1,0 +1,3122 @@
+{
+  "head": "cf10318900954142fb566d17709f7493d4676301",
+  "image": "sha256:688081222e7d2a8aeb4bdcec04bd9fe1b58236f1f835fc850fba8284d5b45abc",
+  "freeze_sha256": "64b424f00ac10b4aaf463f4451d3cc5fe2f3733fbb227d8a80c1d27570ee7550",
+  "cases": [
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/921",
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "upstream": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "files": {
+        "issue.json": "c9be698cbd06acc36403bb5159d5b87c048b018b9147721d0871006754a5c2af",
+        "provided.py": "f888020e9a0ef911556c3ffb757f11ce1035d0fdee84fdc04127f8555ca5080b",
+        "accept.py": "f6dcb6c81748bfb8b055456b2bca3a9a757c5b7532d157563125265c380c2ca8"
+      },
+      "public": [
+        "tests"
+      ],
+      "focus": [
+        "tests/test_strutils.py"
+      ],
+      "base_checks": {
+        "source_tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "50fb1f94d8adfcc2a9b4421b597a422e0bb71deecd8ba6b73c1f46f040671108"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "cc3c3418c311ad169dc90b5aebd4c2058755aaa3affb0d414e9f5c5df4a1ead2"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "4d92c0b9b397240cbfafad1daafd2bca19114d465a1bf81061fdf47099209a90"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 43430,
+        "unknown": 0,
+        "calls": 10,
+        "estimated_cny": 0.100246,
+        "result_sha256": "7a1d9a357f88b303f9b850e06943f551eaafbafa4003cbec30c0ac84b30a37a1",
+        "seconds": 63.61,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "1a3fa35c64aa7b59c3ce81b44846cc01a29a3ad2",
+            "diff_sha256": "5a227a8fb0aef5a0b569f3f3f8b094197562d1ebbcb223286237629d4b3110fb",
+            "public_exit": 0,
+            "collected": 48,
+            "passed": 48,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 14450,
+          "Coder": 24730,
+          "Reviewer": 4250
+        },
+        "ledger_sha256": "de9e8e937138ce99573f19c678e7176d6795ac51e607a410423cb8bfca52ef05",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "5a227a8fb0aef5a0b569f3f3f8b094197562d1ebbcb223286237629d4b3110fb",
+        "report_sha256": "d978c4a594bdb2146c48bfb933abb3101cde3416b45fb629a7a39193a8dbf4d0",
+        "source_tree": "0b79e1fd68ab65ecd07c4d2dda1c50b44d7acb91",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "ccd820da6427bd79c4afbafc68a4c2a60d970506f2fad3de6fd1ad8bed9e2fd2"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "01664217ab2e13a922d99b95f1eb47b10295dba7b9c5a915952b30b4abf2d9eb"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "226e5fd1f43c2ab9404427cef7f998f86f2378fcb9c06bbc40bd815ed2e41d4b"
+          }
+        }
+      },
+      "balanced": {
+        "status": "awaiting_diff_approval",
+        "tokens": 35679,
+        "unknown": 0,
+        "calls": 9,
+        "estimated_cny": 0.081216,
+        "result_sha256": "fc580d6405f03a313d25c21fac49f4b6b322103b0b98614e90e37605132c98d4",
+        "seconds": 60.42,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "f01955877349ecbcddc5705e8a9c2e4ae6de3cd8",
+            "diff_sha256": "8d718fa35bb1ad6bf9d0a84eb8d81a58aaadb879e76b3613299a024ee5796f3a",
+            "public_exit": 0,
+            "collected": 46,
+            "passed": 46,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 14523,
+          "Coder": 17440,
+          "Reviewer": 3716
+        },
+        "ledger_sha256": "3dc49ca3c142e408d96efe587b5b727897942c4033949d95eaf36ddd87c1c509",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "8d718fa35bb1ad6bf9d0a84eb8d81a58aaadb879e76b3613299a024ee5796f3a",
+        "report_sha256": "9b7a27434a269e9a4c0b78ee036752a10aebe34b7a30868e5d67e088ba338c35",
+        "source_tree": "f01955877349ecbcddc5705e8a9c2e4ae6de3cd8",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "eeb07fc385e3e9b868b5c1220280c7fea7a7987580fe696fac96b005cc1e0c23"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "f4971ec9a4416e57862aae2ce4fd8dcc4b02b429f95860c45677155ebf8c4fa5"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "2434247be71cea2676b0fd68578204eddf877e66470f2bd8f2f2b2907303c736"
+          }
+        }
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 21871,
+        "usage": {
+          "input_tokens": 6282,
+          "output_tokens": 485,
+          "cache_read_input_tokens": 15104,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 4,
+        "seconds": 48.88,
+        "cli_usd": 0.051087,
+        "result_sha256": "022b25d86bac7e240a1e37a072a27cfdda83e80803a67ae4608dc46e1a224bc5",
+        "patch_sha256": "8d718fa35bb1ad6bf9d0a84eb8d81a58aaadb879e76b3613299a024ee5796f3a",
+        "mcp_runs": 1,
+        "source_tree": "f01955877349ecbcddc5705e8a9c2e4ae6de3cd8",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "68f9ca779f8fb75d640a8b9e7aa545cb40ca126cbd4cf9a97464aa90fa6ff281"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "e2729e8fc6f445eeff4c48b42ff3247bce295481db18b8b703cb1d8b0acd03dd"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "42043dbfd3b85dcce866ad448c8fc1d92745f77df534544848de3c4901c55f18"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/880",
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "upstream": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "files": {
+        "issue.json": "bab8de72527e38f74bc95f524d4fd961d591d761d9b8a9245b9995d81548b351",
+        "provided.py": "9fae195d066b42091d2b3dd63fd7c9f7debd653113f757e3a663342f97ee89b9",
+        "accept.py": "97750a8e0184ee7b0475d4bba8dd71aae94d75f62652568b2aa953b16e4fd962"
+      },
+      "public": [
+        "tests"
+      ],
+      "focus": [
+        "tests/test_cacheutils.py"
+      ],
+      "base_checks": {
+        "source_tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "50fb1f94d8adfcc2a9b4421b597a422e0bb71deecd8ba6b73c1f46f040671108"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "41f3110d581b84b8cb65ba568548f5c89ff01f4390dd3d4ff8826099a04cfc97"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "b20a14dcf38dfdb236002cd4d15e2a407916b9ea5bd74287beb56691313864ce"
+          }
+        }
+      },
+      "economy": {
+        "status": "validation_failed",
+        "tokens": 77223,
+        "unknown": 0,
+        "calls": 15,
+        "estimated_cny": 0.171462,
+        "result_sha256": "801f50a8b31bbfcc18f1caf552121d1f018777816ecb1af263271efdf2ecd298",
+        "seconds": 40.28,
+        "reason": "no_candidate",
+        "controller_stop": false,
+        "validation": [],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 22577,
+          "Coder": 54646
+        },
+        "ledger_sha256": "978bfcc5eebdb67a27e30cef6a0154690468dc1d6308571f02eca1c4bcf30293",
+        "rejections": {
+          "replace_text": 7,
+          "read_file": 1
+        },
+        "controller_stop_events": 0
+      },
+      "balanced": {
+        "status": "validation_failed",
+        "tokens": 88821,
+        "unknown": 0,
+        "calls": 15,
+        "estimated_cny": 0.194538,
+        "result_sha256": "ca3e632407a5a39c3eb36685103a618945bc938b4c7a153826d37a995caf89f9",
+        "seconds": 40.66,
+        "reason": "no_candidate",
+        "controller_stop": false,
+        "validation": [],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 31051,
+          "Coder": 57770
+        },
+        "ledger_sha256": "a1a03da4d90a34646a208ca0132a539ee18deb4f09246f79fa72f053ffeff77b",
+        "rejections": {
+          "replace_text": 1
+        },
+        "controller_stop_events": 0
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 31957,
+        "usage": {
+          "input_tokens": 8178,
+          "output_tokens": 995,
+          "cache_read_input_tokens": 22784,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 7,
+        "seconds": 39.11,
+        "cli_usd": 0.077157,
+        "result_sha256": "2c1e417e00eb4f80790edd4c0d790354c6ca3185b2c6124c0056139afcd73e68",
+        "patch_sha256": "175ad1266b04183f5facd67bee257cfdaf4a61f5ed14a27afeabedebc38cbecb",
+        "mcp_runs": 1,
+        "source_tree": "c9dec84de11008752701417cb12fc4be5e28fbbb",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "f8d9a02d2dc6e20e97ae1e8ee092e43c621d82967ce46ff925a931336145d4c8"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "ffb407782fd5265bc6e8f01d1171f5e97464356d7e6ef22bd4a52b96c5653aa8"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "f0e70cb3bc92129d6ba200f281d4410976c3b6241f760a599e5141209da92df4"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/879",
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "upstream": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "files": {
+        "issue.json": "05ce744d1bf38d2cdf902a1514b4d2232e97513344007dde1e26eff715b6a757",
+        "provided.py": "68f2c02318902f61c3879cc4a777d5e98b3308c57c72c5e30364f0e96cf60fef",
+        "accept.py": "eb2cf4d44836b9acfc8c84397c06cddcc8c4b6a8ff34d2e9aa2faf07faefd784"
+      },
+      "public": [
+        "tests"
+      ],
+      "focus": [
+        "tests/test_iterutils.py"
+      ],
+      "base_checks": {
+        "source_tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "50fb1f94d8adfcc2a9b4421b597a422e0bb71deecd8ba6b73c1f46f040671108"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "d7f22b58488749b89dbbfedbefa44be1b48efa0e152b019ded6f9ebfb212a32e"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "ed76836c799022f34b01b3b74e685a29450b23ea4252e5912cb9326fd5ee989b"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 49764,
+        "unknown": 0,
+        "calls": 10,
+        "estimated_cny": 0.11082,
+        "result_sha256": "1e17933847f513dff218fa6a62e444f46bf4b2a985c1d040c4d33d0c9d67a4e3",
+        "seconds": 68.98,
+        "reason": null,
+        "controller_stop": true,
+        "validation": [
+          {
+            "tree": "817d6964393aaa09c9f86981f381a573381074a8",
+            "diff_sha256": "0147b4bb1910385af3f0a030e74ce633475079bf219006ded0e9633d6b9bb1fc",
+            "public_exit": 0,
+            "collected": 230,
+            "passed": 230,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 11089,
+          "Coder": 34647,
+          "Reviewer": 4028
+        },
+        "ledger_sha256": "8f89f3d7d0d23da60b36a3322e62707c8910716e79da400c04bd31a939dd81ad",
+        "rejections": {
+          "replace_text": 1
+        },
+        "controller_stop_events": 1,
+        "patch_sha256": "0147b4bb1910385af3f0a030e74ce633475079bf219006ded0e9633d6b9bb1fc",
+        "report_sha256": "b2f91f9362e17de01373686de40fe5056703a6d86633799ec974dc6330794c95",
+        "source_tree": "817d6964393aaa09c9f86981f381a573381074a8",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "cacc2ed4d78ae0db7c53f5928f5ab24ed2459c5bfc85db7f69c2b9023ba86c0b"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "dc5d65ae9f1d3e5eb6f3e633e426c96167a597feef3c96ae8c08fc46b86c2d96"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "4dddedf2e600d76b813b55451ccf9f2bec12a1fe6d14ef2247b517073314e319"
+          }
+        }
+      },
+      "balanced": {
+        "status": "awaiting_diff_approval",
+        "tokens": 68694,
+        "unknown": 0,
+        "calls": 12,
+        "estimated_cny": 0.156156,
+        "result_sha256": "f9b3d8901ee870eecca8e1ef8b9b791305cfe9bf57897ccb0d0d2611a3a897c8",
+        "seconds": 81.75,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "a1388b05b21eaa9b0ac29d11499ff69f85f873ea",
+            "diff_sha256": "d8be2922c5140ee117bdfc9a0e42f4bca8e28881352be85fa426235154959682",
+            "public_exit": 0,
+            "collected": 234,
+            "passed": 234,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 11480,
+          "Coder": 53018,
+          "Reviewer": 4196
+        },
+        "ledger_sha256": "6a9eb4240de1e702286166718ba57ad9c2cafe7e993886f644f7d4e703ab9b6e",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "d8be2922c5140ee117bdfc9a0e42f4bca8e28881352be85fa426235154959682",
+        "report_sha256": "5f05d08fa9f5c10dbe58ceac2096c4a3c7885ad1a40043ea098c76d3533458a0",
+        "source_tree": "b9ed708ea993a3ae5c97d72ab825659277c4f375",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "2e22d9c73a3ddfbf6c3aeba2da68a06bd6f083d80f59cf787f1c226c4e37adf0"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "139388ce86a17e0ee8c2ce1096cce1ce806025bedc75d644e288bb32d0b3b6b0"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "f4d15360451a1a811ba66ef1d6de6bc11b3f3215d171cd26430e3c9a97895065"
+          }
+        }
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 25037,
+        "usage": {
+          "input_tokens": 6981,
+          "output_tokens": 904,
+          "cache_read_input_tokens": 17152,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 4,
+        "seconds": 37.44,
+        "cli_usd": 0.066081,
+        "result_sha256": "bfc1bdc75c173436204c25384e5dca996e4eda3f3232e69de9b8c90ee4c9964e",
+        "patch_sha256": "b9409f3e0ae7ebe73660008cf15222d31510ede217472283560ec7234d00ed8c",
+        "mcp_runs": 1,
+        "source_tree": "da01434241b40724022de52d2e06067bff20935d",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "cce813e03400e3197151a6c3f51c1c999546ecec47d5bf76cf9d6a1ef564bbcc"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "ef00328ec3efda2c198b022fbb4790ae3205eceb9c8a01d9b419335cb24992fa"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "2f52539bdd53d1a7b5d3cab83537b66a5a7cbc39f55c7f2ddf3603ed5bbae36b"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/877",
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "upstream": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "files": {
+        "issue.json": "cb1e06b548a50729feb2b88a2d2bc9cef41732ccea3f44235e49466e16ab34ec",
+        "provided.py": "abbb214e137cd29d13366ab1fe065536935d28ac7ef8ae5441b0e33305ab0b98",
+        "accept.py": "1163debba82da08b3015e3f0d1974dd92dbe367ab75f3079c60b6fb5b8a1974e"
+      },
+      "public": [
+        "tests"
+      ],
+      "focus": [
+        "tests/test_urlutils.py"
+      ],
+      "base_checks": {
+        "source_tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "50fb1f94d8adfcc2a9b4421b597a422e0bb71deecd8ba6b73c1f46f040671108"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "a277bfb78db067d01fc3f5b5d5f345925288a6942cf732adec337c0ec178393a"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "2a52d38f2058760b78dd08e4d2ee9f026eb96d55bab0ecb0145c45d9c55feb99"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 63867,
+        "unknown": 0,
+        "calls": 12,
+        "estimated_cny": 0.148692,
+        "result_sha256": "e3f2f408dbc2e2b160446d9aef0080dfee082715b24d422cedca6e4460b7e78b",
+        "seconds": 70.88,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "fc3e77ad26bd8a771450dc0499c1fa336309923c",
+            "diff_sha256": "1a24a0c31944af0d12ea22e24f1d5354849a27ac91547545afeb536459196e50",
+            "public_exit": 0,
+            "collected": 176,
+            "passed": 176,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 29629,
+          "Coder": 29413,
+          "Reviewer": 4825
+        },
+        "ledger_sha256": "bf38e1825b7e3313b3a3f36baef0ff1924065566bf5315f89e7606fb0a8c75e5",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "1a24a0c31944af0d12ea22e24f1d5354849a27ac91547545afeb536459196e50",
+        "report_sha256": "08c3459492768ca2b6eaa6bdcaa99a9b8bacf6e4b2d0bec007c973bc8289b954",
+        "source_tree": "923094f1c9aeca990e289d12f241b1cddd98d2c4",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "facce32a2ec22de532172b6f61015a398e25fd007a2b7e84799c38e351eff921"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "1096dd2e2ebeec99e25198c7895bd5d82691c67eb5ae2bdc5d4a6d7a6e6c53b3"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "a27d6f82bf8e09cd5308a6938e6aff829355ad60decca161d849772e3ea16cbd"
+          }
+        }
+      },
+      "balanced": {
+        "status": "awaiting_diff_approval",
+        "tokens": 79102,
+        "unknown": 0,
+        "calls": 14,
+        "estimated_cny": 0.182078,
+        "result_sha256": "9dc25a4d141184f959aeb7ca842ff9d0bd21234e3931fce0f131d51443774d85",
+        "seconds": 81.89,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "d95ec24d6a00ff33a060e52687b41223c5a509be",
+            "diff_sha256": "e5d1c5a6efcae68fa4643547ed31c6159e73d0691dd5dd854a06977641037469",
+            "public_exit": 0,
+            "collected": 185,
+            "passed": 185,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 29916,
+          "Coder": 44224,
+          "Reviewer": 4962
+        },
+        "ledger_sha256": "bf40927ec7785161ab6de9eddaa3dc8717c24b3e9061218ca27d90de3a3d8a2f",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "e5d1c5a6efcae68fa4643547ed31c6159e73d0691dd5dd854a06977641037469",
+        "report_sha256": "2fff945469e37e66487af119419fd4f1a069f273781c94ac66c099cb3851a3aa",
+        "source_tree": "9159f48451dff6e9b199008706150d9d8ad14dd8",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "cf01188be5df42cb0b84a45429aeba1b05cde4a01aa71b27bb0d317c148a6f2c"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "c73c87aec2e8bb80669f4a4b602e595869d0525bb0801cccdf97c7a488276545"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "3fe835dd7e4cc6a7d4165571975982206cda2a3223a229e1dea01b53eac5cf97"
+          }
+        }
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 19263,
+        "usage": {
+          "input_tokens": 5471,
+          "output_tokens": 480,
+          "cache_read_input_tokens": 13312,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 4,
+        "seconds": 36.41,
+        "cli_usd": 0.046011,
+        "result_sha256": "6a022a8a3d7f062cc20cbd0571df9f9b73d62530cfc8d739a44821e0e9377e54",
+        "patch_sha256": "75e33a3eb4e40c6a00f14fe260b9501e3c47645a377b0e373ac226a9dfaa8860",
+        "mcp_runs": 1,
+        "source_tree": "970db779dc646851528baa936cad8bb98e16228f",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "b3f2e9eae35a62ade532522990144cf70950442cde06ff29fa5e5b0b90a752d8"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "703815dd09f1e1b8f4c68a5e57af67463673b82915218c638efa303502ba63cf"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "2e2080d49edcadcc7739f5edad0138cc3bee09aaa4ccf28814bac1fcd6e27373"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/868",
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "upstream": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "files": {
+        "issue.json": "2e190f64103ad823a3c1ed54b5677e9d64da4f46356453191b4cda4394bfa61c",
+        "provided.py": "145fec007541a632e3a973fd89564bc6d469890fc95bb9c3861f0dcf41fd0cea",
+        "accept.py": "5093e05ffb856753f076dd30ea9358345036a67be3a34376891616f1a8657a9b"
+      },
+      "public": [
+        "tests"
+      ],
+      "focus": [
+        "tests/test_timeutils.py"
+      ],
+      "base_checks": {
+        "source_tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "50fb1f94d8adfcc2a9b4421b597a422e0bb71deecd8ba6b73c1f46f040671108"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "7a6f6db6a5f67278652cf55cc62f1cad5b5fc287b7c0774921a91a1f5c6a93ba"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "f45de094a8c7121f491f0add3cc2aebbf6d7ea40b685df9a47d2b05561a44a08"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 73656,
+        "unknown": 0,
+        "calls": 14,
+        "estimated_cny": 0.16233,
+        "result_sha256": "bcd1af4326cd96c66f71d89eb67df34288c7ce88a2b5c99ac50ef75b12ce7abe",
+        "seconds": 67.78,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "52091847ab9a28eb8c6f0efd52e9ed6fa333d2c7",
+            "diff_sha256": "eaf60c106cf1c1c96d0a3730e2f8c4bc3bccc09224043cc769b9918d7eed96a7",
+            "public_exit": 0,
+            "collected": 17,
+            "passed": 17,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 23227,
+          "Coder": 45926,
+          "Reviewer": 4503
+        },
+        "ledger_sha256": "9fd696ec28f2258bf0da72c0221b08a7ea331051e0dbad250007193c89adfb1c",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "eaf60c106cf1c1c96d0a3730e2f8c4bc3bccc09224043cc769b9918d7eed96a7",
+        "report_sha256": "463c57a70688d4fd68ec38ea02d07535362960113cee324f3ed03d106a4d2f4a",
+        "source_tree": "52091847ab9a28eb8c6f0efd52e9ed6fa333d2c7",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "e8a7a0935ec836203cac1b4a9110e38fecffa333541cc845510c1575207d3435"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "b06898b5ccb9fe5bbb52fbf688c19b0958648e7a87469759c94f5b900e0baef7"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "2ee85a0e19b66c013eb9284241b39bba8b9a12898f3e1603d701c8f9b4ea45c9"
+          }
+        }
+      },
+      "balanced": {
+        "status": "validation_failed",
+        "tokens": 109085,
+        "unknown": 0,
+        "calls": 17,
+        "estimated_cny": 0.246562,
+        "result_sha256": "ba217eea3c5dc5ce3bd39bb03d2b8f043458ec34055ac9433b9292dbadbc2bb4",
+        "seconds": 80.19,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "85dc83e2d0b182c82ddc89494ac9c767252fcf3a",
+            "diff_sha256": "430f407b03b3cc55fc3ce3d334aa7ad079bc929c490b2dfc83c7550bbccd7698",
+            "public_exit": 1,
+            "collected": 25,
+            "passed": 19,
+            "failed": 6,
+            "repro_exit": 1,
+            "level": "L0"
+          }
+        ],
+        "route": [
+          "standard",
+          "full"
+        ],
+        "role_tokens": {
+          "Planner": 21121,
+          "Coder": 87964
+        },
+        "ledger_sha256": "27fdc5ad9e369b5f5fafc584a3157bf6f212a52d7818b7772efc135a86a94ebb",
+        "rejections": {
+          "replace_text": 1
+        },
+        "controller_stop_events": 0
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 50898,
+        "usage": {
+          "input_tokens": 8638,
+          "output_tokens": 5012,
+          "cache_read_input_tokens": 37248,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 6,
+        "seconds": 60.91,
+        "cli_usd": 0.187114,
+        "result_sha256": "5ea09c4dde3f00213fa86a280a8cb3fbeaa41d9063f8a0f9f963389632404be1",
+        "patch_sha256": "6e624935602564dff0efd256f7a5ced10fa516d88699efbc017028801cc8c6ce",
+        "mcp_runs": 1,
+        "source_tree": "0cb72066806637db423801a8eaac8bc445e19b6f",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "5279f42d6e88c6fa463cb042004fcfd59fa0df1c823cf7aaf158d36eef8884dd"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "a29035b5c363725a5ccd371f6c04dc56126994fa6cbd6bcdc809d3ee4db8a929"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "bfd91c2958552f70b5dcce72b2046029ce7cd0e1e59df35af30978c7791005ae"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/860",
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "upstream": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "files": {
+        "issue.json": "40a1a8b90b0aadb1a7546d096cb7f4da8223986c8e80a80fb3bf1359a4675422",
+        "provided.py": "878b6cea9d55b5390a4bbfbe931959a066f7d53309fb81ea750c70f7b4ca56f9",
+        "accept.py": "accfcd55107882c5e6b6fdd885738c275fac48f1ab9a5748ca4520d64188ae78"
+      },
+      "public": [
+        "tests"
+      ],
+      "focus": [
+        "tests/test_timeutils.py"
+      ],
+      "base_checks": {
+        "source_tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "50fb1f94d8adfcc2a9b4421b597a422e0bb71deecd8ba6b73c1f46f040671108"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "2e6e56f7f1c5da00a35aa1186b73e4bb8a86fc630f914d5b820c43b7c6023f94"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "7716aa4c63186c677c4c85857e7e2ac52af3e20d0fabdea0d424f5fa8872b2bc"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 36979,
+        "unknown": 0,
+        "calls": 9,
+        "estimated_cny": 0.085172,
+        "result_sha256": "a2c855116b2bb17dd5538434c587c90352869ac22cf738e18c336460f592597f",
+        "seconds": 60.72,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "3bf30aae35507e83147cd3b3823deeb27f1f78e4",
+            "diff_sha256": "6e04eb8564a647bf72d14735036b1652489711d23c5964a3c077978497a70f48",
+            "public_exit": 0,
+            "collected": 19,
+            "passed": 19,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 9549,
+          "Coder": 23438,
+          "Reviewer": 3992
+        },
+        "ledger_sha256": "0dec528f58f261092796a7244e2e81712d6309fd91237b1cf6698d7cfd98ddbe",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "6e04eb8564a647bf72d14735036b1652489711d23c5964a3c077978497a70f48",
+        "report_sha256": "c319bd344c9d0e90b5cb9ec66654739a2ce27a75760ca4778e3600ea9652dbff",
+        "source_tree": "748f27c4e28935500dd7c0712dbfb0bba1361358",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "9ef46ea6930a49eef7aeeeeb55cbe926b94f01750a679bd7ea1100b46aa49c7f"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "feb1d13b395a17fcef599721193fe7483071ee592adf5bbab6dcc38b7a7a3e68"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "0105ea8734ac5101f963e3b7f3bfe87e9b5fc5b5654c89b4f126224e943d933b"
+          }
+        }
+      },
+      "balanced": {
+        "status": "awaiting_diff_approval",
+        "tokens": 30404,
+        "unknown": 0,
+        "calls": 8,
+        "estimated_cny": 0.069568,
+        "result_sha256": "7141cc99b346101da7e2ef92c46def220dee4e072b2b6e9f3c8767cd97aaa462",
+        "seconds": 58.48,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "a979e05911028433d764702025f12f6214ea1a60",
+            "diff_sha256": "561e2b1e6440fbb16850d5429faa000c7b261b65f600b2e5938653c95e3dde2f",
+            "public_exit": 0,
+            "collected": 20,
+            "passed": 20,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 13794,
+          "Coder": 12944,
+          "Reviewer": 3666
+        },
+        "ledger_sha256": "38b329dc4106d39a64c59e93b0624b19d8269e0d3f83c54ab4e6f6e73cc8d3af",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "561e2b1e6440fbb16850d5429faa000c7b261b65f600b2e5938653c95e3dde2f",
+        "report_sha256": "f4932f67ef5eb3cfd5ac2cac549dc8c3a753912227cd0c633e8bff774c4b12c8",
+        "source_tree": "748f27c4e28935500dd7c0712dbfb0bba1361358",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "b765299ac2487ac0d6c05d41c5729ff49e8623706ddaf776389d8d9e7115226f"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "e12a799a6c3372c8945524eb0d63f9f886c7111337480ccf941e141ec01480b6"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "cc3ceea938a0dece567d05a954ddcfd9f09bdae2f0137af697b11fba0f3b17b4"
+          }
+        }
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 24155,
+        "usage": {
+          "input_tokens": 5648,
+          "output_tokens": 459,
+          "cache_read_input_tokens": 18048,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 5,
+        "seconds": 36.58,
+        "cli_usd": 0.048739,
+        "result_sha256": "cd9aae1bfef012895fbf77d6c693d24f15dd4815f967601fe73ee479b16ffdb8",
+        "patch_sha256": "5fcb624bde324575307c019abe376542bf1d894ea4d7f6bd7ca8532abbcc82c0",
+        "mcp_runs": 1,
+        "source_tree": "748f27c4e28935500dd7c0712dbfb0bba1361358",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "94010ed68b3f3173278d79ad354b8ce2a1651211bd208ee1040333b27a93502a"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "00e9aafb2db57037d24b6ed771c743d6092de5be1ec5e53dcf7b1336a14b3647"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "f48c5929993da3cab707152d1789d0219618f49b7c61ac8b56d996ce89fe5f2b"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/816",
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "upstream": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "files": {
+        "issue.json": "d03035e1a497c9d0ff8459d6027560f2903eebf8471f4446e02a3917f01b64f8",
+        "provided.py": "a9993cc204f103a9a670ee3577081360823752ea4ad3bdd2241c2298232ceb27",
+        "accept.py": "48fdb558dee93dc2096430fd2a13535fbcea29eaf90fd09dd9a38a9e82407203"
+      },
+      "public": [
+        "tests"
+      ],
+      "focus": [
+        "tests/test_mathutils.py"
+      ],
+      "base_checks": {
+        "source_tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "50fb1f94d8adfcc2a9b4421b597a422e0bb71deecd8ba6b73c1f46f040671108"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "cffad5df12d05edaa3fc461aa1d897e3284de8acd081403e684a2f9359881b48"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "4e9b5237029538e5a05f3f292ba915da4f166f3a47fcabc83aa162bd508a99ef"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 90741,
+        "unknown": 0,
+        "calls": 16,
+        "estimated_cny": 0.210006,
+        "result_sha256": "0061180e958998b4c53436f8d1abc6653d00544fcad1a2030a72f5bad3100b97",
+        "seconds": 84.08,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "b701e40859f8a68f666b2485aca7cb4724bf9832",
+            "diff_sha256": "6c2d5108ab65774a98d71fa1825d46b1f9d337fd99613fc8118a7db855c077cc",
+            "public_exit": 0,
+            "collected": 23,
+            "passed": 23,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 25881,
+          "Coder": 59948,
+          "Reviewer": 4912
+        },
+        "ledger_sha256": "07fe6c7ddc723fc59b34a8f5c5969e7c871b549ca504d9e4bec52d27ba4c4c07",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "6c2d5108ab65774a98d71fa1825d46b1f9d337fd99613fc8118a7db855c077cc",
+        "report_sha256": "af3868e64a02083fde2167885d0361dd4a7dc862f871191472e87968206ac5bc",
+        "source_tree": "5aad03520a9593dc13697e714a3e4096e513d21e",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "1a593045fd967841b7e5a3cb62536c52103723b29180e29b01fdd30eb0d7ba28"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "342bceebd66f35244cb722241462dae478cf034b54b6c65fd79b78f5cf2aeacd"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "2ded7414e6edfd089febec5d711d741c237502805480c8884d5162c201669b1b"
+          }
+        }
+      },
+      "balanced": {
+        "status": "awaiting_diff_approval",
+        "tokens": 63251,
+        "unknown": 0,
+        "calls": 13,
+        "estimated_cny": 0.146746,
+        "result_sha256": "027d7a15d3b22933c76a3406f27af0659354972e9210ae088423718b9f34b2cc",
+        "seconds": 80.14,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "ac1b28177c83f969d406331e5ffc96e17fab16da",
+            "diff_sha256": "d0005e33f1a987f529b93201deaa23a9327f2a207dbde738e6b5e47480d0b191",
+            "public_exit": 0,
+            "collected": 24,
+            "passed": 24,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 20918,
+          "Coder": 38013,
+          "Reviewer": 4320
+        },
+        "ledger_sha256": "aea252fcf1e8fde919f0ca4fcdb1e086047df593d335a9a448a322df14211aa8",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "d0005e33f1a987f529b93201deaa23a9327f2a207dbde738e6b5e47480d0b191",
+        "report_sha256": "873107b684ca8ed2886193272a039e7522cfa082422c1ba1f23d74d2795fd7e1",
+        "source_tree": "e8aca376be5876a3575c9484974fb3eaccd9df59",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "595c6a848a75c9a24834f616c839151fd64e6e3786180759969ca72bca5ab91c"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "3998b95f2725f22605ebb8f9f70fe54c182d91302d579d38fa54c0e9bc3f5a9e"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "38771e1428a65dc6484579fd6c133533fb4e02f7120d175f85d161120abadebb"
+          }
+        }
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 26090,
+        "usage": {
+          "input_tokens": 6241,
+          "output_tokens": 649,
+          "cache_read_input_tokens": 19200,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 6,
+        "seconds": 38.91,
+        "cli_usd": 0.05703,
+        "result_sha256": "1f0ed499bd7d306bf62440fffd3c79836c0b8078bffbdb78f55b9f67e8736f4a",
+        "patch_sha256": "bb394f8cef2190ae9085ec94100fe15c3807d62e78ffb36a9f8ba40ebbb1fd8d",
+        "mcp_runs": 1,
+        "source_tree": "5aad03520a9593dc13697e714a3e4096e513d21e",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "18ff99795342fcdd47e92436ff59dfc0d16b799f594dfd03fabf1b32d43d15a6"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "5461e5131a493a02f03d300ce403b75e20bb5e8ce8a857ad1bd6ab3c3e34e08a"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "9b14c2118d969f53ff3087c8c06807b1e5d80389bdda362f6b4a1605d2b39359"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/805",
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "upstream": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "files": {
+        "issue.json": "ca217b445e11eb09799ad6f8542474f2d803709f9e6946e0864f154138774960",
+        "provided.py": "07825956abd8d4cc9a761d1d44b717fa1a413bb887c816025b26ea612befe662",
+        "accept.py": "56711190caf4f576c5e62515d24e4e8f7d4bd21c6b6b021819fc0aa3bae31c44"
+      },
+      "public": [
+        "tests"
+      ],
+      "focus": [
+        "tests/test_ioutils.py"
+      ],
+      "base_checks": {
+        "source_tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "50fb1f94d8adfcc2a9b4421b597a422e0bb71deecd8ba6b73c1f46f040671108"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "3d9afb508fc52db0c0b98e9dc2075c40d014b258b20768529e54fd52d8019cb8"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "68f42a21adf69a91b75b455729edc1b14cb073627cc56119ae71b8356998ffa5"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 69762,
+        "unknown": 0,
+        "calls": 12,
+        "estimated_cny": 0.15921,
+        "result_sha256": "9c6d6e2d6027ebc26d92879fa8263c25b42460a2ea23acd263e9fe602fb25065",
+        "seconds": 72.78,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "5d7e43f8a8dc9726ddc26f21c79dd4c81c9f470e",
+            "diff_sha256": "ef610613181bed92cd484fde01d79b2c6366c4117c511b21aeaf95e8888ff884",
+            "public_exit": 0,
+            "collected": 102,
+            "passed": 102,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 36030,
+          "Coder": 28953,
+          "Reviewer": 4779
+        },
+        "ledger_sha256": "743ae5584051f7d78ced502414ff818cb2eb16d5ee63409b1b6ec1281ec4da2f",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "ef610613181bed92cd484fde01d79b2c6366c4117c511b21aeaf95e8888ff884",
+        "report_sha256": "d9d1492a03cff082a9b0460485a913a6ef7999ed242feed2d40a1cbfa9a57273",
+        "source_tree": "2db3426b50d573c13b75c284ce38ce90a001025c",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "66f00d47aebbb17b17b3dea9d590360a3032580a0f456e51c9986683b5984912"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "255c4bf4fdd976803ea25a695ced4019bc8aa98f80be08c3c10bcf04cf7ccfd4"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "1ee18594125b08e2d539afd8682e54b7c314d11a15577df3c86c615c47bccea7"
+          }
+        }
+      },
+      "balanced": {
+        "status": "awaiting_diff_approval",
+        "tokens": 60964,
+        "unknown": 0,
+        "calls": 12,
+        "estimated_cny": 0.140672,
+        "result_sha256": "1c0d4a688c1741afb4a576000a3867dcc83df81dadf963c9b0d6068f6d4fe8f9",
+        "seconds": 73.69,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "6fe40379e83b1606b413611ab620a7a2923755fe",
+            "diff_sha256": "2101a5d73a39e3c605938136a671b3eb05c06714173f4c24ca43aaccf76e687e",
+            "public_exit": 0,
+            "collected": 100,
+            "passed": 100,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 29241,
+          "Coder": 26967,
+          "Reviewer": 4756
+        },
+        "ledger_sha256": "9b5564ab507994add4442f5adde16086ad982c7216689f32c5959050a8de8218",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "2101a5d73a39e3c605938136a671b3eb05c06714173f4c24ca43aaccf76e687e",
+        "report_sha256": "fa7576c17832c036ca86249179f2b91ed3b7a3678697180309786b29aaa98d43",
+        "source_tree": "b0672ad04bf64cbbd158033a001601c4a58df852",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "f54311e782fb604c95078751600b10c74fa4ee9fc3f0df2518bb1c9c8f684827"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "db9817bc22901e3b9ca45fa198cffe6518f202270a0c924f5f64e3a370bed3b5"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "8a5c84151934da7ea2eaa85a6527f9df5cb8d6beb58a0ad60a9aed7620e716d8"
+          }
+        }
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 31084,
+        "usage": {
+          "input_tokens": 6243,
+          "output_tokens": 649,
+          "cache_read_input_tokens": 24192,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 6,
+        "seconds": 39.73,
+        "cli_usd": 0.059536,
+        "result_sha256": "c31279fa7bf0b682ee602b54cfa05130e7f10b3d2aaaf4e4dfeb256431a5eeb7",
+        "patch_sha256": "9050f974be9389682be51cc7782d0cd74b4cda925a2a183033546796dfc74ebd",
+        "mcp_runs": 1,
+        "source_tree": "0ac02c6e29055c9519642a2e5a7a37fee34b0118",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "ab229f45e5b6818edd8526fae4b5fdf5a8a62d8ef5602e06b7691adb252fc034"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "adc46f0cb4a6b46a89b191d7b792e881bcbf218ea6a1276cb5c4cc467fe13373"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "01df60a8829c848c83d136661c12a572c20a305968ecdfbb833827e03c50b519"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/796",
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "upstream": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "files": {
+        "issue.json": "0fedb723480cf3ce7dcfdd9c0a5c303343a775fbc74aac5bdea49a6dc7f6a64f",
+        "provided.py": "1b2ccdc4a0038768d9c4d6c6d59c1c8d62f1d1dbc226a712ed7a07e79867b633",
+        "accept.py": "347b43d92b74ccd7e7f8da02a4ef85c0cc34593bd521d4c9dbeb91d88f568e06"
+      },
+      "public": [
+        "tests"
+      ],
+      "focus": [
+        "tests/test_dictutils.py"
+      ],
+      "base_checks": {
+        "source_tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "50fb1f94d8adfcc2a9b4421b597a422e0bb71deecd8ba6b73c1f46f040671108"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "684787dd5279678c0493c1ba374874263fff58f77a4406206565c55fa0b1f037"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "5cccbafe95329d791040ff80ae9cdc3eed478ae7a0683d7282359f36bf3bdb1a"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 48339,
+        "unknown": 0,
+        "calls": 11,
+        "estimated_cny": 0.110202,
+        "result_sha256": "c18923cd456a55ed464ef446f546cf3e6dae2b153f55c5a9c2ddec22eba7c20e",
+        "seconds": 69.12,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "eefb8183bd82b03b3313a58e3b3235b525dbf265",
+            "diff_sha256": "85971be76db0b44062310f7e6a7330a2b5a2f573a7baa0175e2eab7e8bc75324",
+            "public_exit": 0,
+            "collected": 98,
+            "passed": 98,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 23589,
+          "Coder": 20276,
+          "Reviewer": 4474
+        },
+        "ledger_sha256": "2c0bebf6f38f7558187ec931d059618fd8ef0cee4d722ade9ead297f4b8ac34c",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "85971be76db0b44062310f7e6a7330a2b5a2f573a7baa0175e2eab7e8bc75324",
+        "report_sha256": "50a7960ebffb029d79c4b406f6d220a9fc3025d4c81d2042809cc8b0cdd5045b",
+        "source_tree": "eefb8183bd82b03b3313a58e3b3235b525dbf265",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "ae7cfccd860ad56dbdce1eba8d59c6e6a2e95d7472f037b5c30614a0ea37bd87"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "28ee84313640a38864c9d8aeec2e82ab13af309d320acabc8ca90dfad9fee343"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "9a860fe8c3e0793ddb955664157312c8c83c95c3988297c3bf069beca4be8ae3"
+          }
+        }
+      },
+      "balanced": {
+        "status": "awaiting_diff_approval",
+        "tokens": 63108,
+        "unknown": 0,
+        "calls": 12,
+        "estimated_cny": 0.148536,
+        "result_sha256": "7eb1db976464969ef33fc97f7dd7d67276bb0b35badaf7878a849462b8d3644b",
+        "seconds": 73.58,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "21765a9d35b806c1ef77bb0f8b4e65b34a068aac",
+            "diff_sha256": "4a6a850032ceafa34abf9e33ac71978dfdf2da7242301ff7499176d628195a23",
+            "public_exit": 0,
+            "collected": 108,
+            "passed": 108,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 27619,
+          "Coder": 30395,
+          "Reviewer": 5094
+        },
+        "ledger_sha256": "cbc4a359b2a4afa2bc3ce49a821464afb69681581e2214344aeab23a3d881bbb",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "4a6a850032ceafa34abf9e33ac71978dfdf2da7242301ff7499176d628195a23",
+        "report_sha256": "f04c8b43284fc30d02d349142fd4ad670af2cc71b1afcfdb52be62ce5aa0e1bc",
+        "source_tree": "7e866662b7371129d19f83bf5bf8505b41450230",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "4a9fc02db8dec64a6662863cd76c3038a76a8d8c864d935a6a17029feb92a485"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "ff619b3fa20b871a32f918e3b4b41f08ad5099c6d5323c716305561f163d53dc"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "e27e9cb890bb3b85ccb4d283d4e263f8a944e8af86c155e588dea5612cac6170"
+          }
+        }
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 25486,
+        "usage": {
+          "input_tokens": 6033,
+          "output_tokens": 893,
+          "cache_read_input_tokens": 18560,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 5,
+        "seconds": 38.45,
+        "cli_usd": 0.06177,
+        "result_sha256": "49792de4fb68073710cd5a0ac952c10b469b01e61525fcbeb7e747881d7ee791",
+        "patch_sha256": "a92c6637048007694205bc877d78b59c6696e76e874c15629296ae40917d3c1e",
+        "mcp_runs": 1,
+        "source_tree": "4f6f3395d43cbe8f32c791b99b7e735465954cb0",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "5999969d67739ca40a845556b4454938dc6772053d08c92115308632c69ac7cb"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "79b7a1734650860814a8c1100300ae055d0b978a60ef924826e40cbfb1ef34e3"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "23e7ba9dcf057e0bbc402a4cda5cf5d4cd148e45d3aa152843741603cd2c21b1"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/761",
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "upstream": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "files": {
+        "issue.json": "f4e34b89307b867c086267794914c4cad4ca57bec40409baabb50bdb4de27315",
+        "provided.py": "3b490978606e422332efaaf1942b209ba18d25f03c298bd3b89563f7356c959b",
+        "accept.py": "baa885ef7ba0738bbad5cd60da3fc3c38d88e49357bd6bcb54afeaa108a6ac69"
+      },
+      "public": [
+        "tests"
+      ],
+      "focus": [
+        "tests/test_urlutils.py"
+      ],
+      "base_checks": {
+        "source_tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "50fb1f94d8adfcc2a9b4421b597a422e0bb71deecd8ba6b73c1f46f040671108"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "2b1b9179fb61059c9dab66c170bfd95d58e51138e57e8a6a1bd500e7682dacd1"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "4d7f0d02edfe04404596153fc5e7f1cfef3d7889faf4a1b60441e202d2548e42"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 93815,
+        "unknown": 0,
+        "calls": 16,
+        "estimated_cny": 0.212566,
+        "result_sha256": "b0588b5dfcfdef95a7ba3d67c87cee4ce6afc78eb4c2b33785a6c7d03b57237f",
+        "seconds": 90.94,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "89d31a4ad4fa33c6db85df5917d11ccc96244713",
+            "diff_sha256": "32e7650864f7fee6aaf41d190e7fdd5512b2327dad7a5dfb956d067192662ed7",
+            "public_exit": 0,
+            "collected": 177,
+            "passed": 177,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 31777,
+          "Coder": 56871,
+          "Reviewer": 5167
+        },
+        "ledger_sha256": "ef4ba917d21ddc29c383ec62a66822579edf9c23cbee8cc3c222fd90d517824f",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "32e7650864f7fee6aaf41d190e7fdd5512b2327dad7a5dfb956d067192662ed7",
+        "report_sha256": "e11c282c4155c8b76d1ad2190ea183b8182e9e5df1224a5db4c3eb44c355436a",
+        "source_tree": "f305045e1615424132947ae3e46194b0d3821084",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "cedd9385989551ac4835c11278f7935c104bef9af0a2ae8a459e6ffcb8d7ea9e"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "788c6026ea09c9b5c9d66c9d5cae3ce39871ea5f2b7416d1a119aba7c2f94027"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "58638a089f93e296fb97814ac51ff1e7695ff4aed8ae3bef56b2d71ae4ab80a3"
+          }
+        }
+      },
+      "balanced": {
+        "status": "awaiting_diff_approval",
+        "tokens": 48340,
+        "unknown": 0,
+        "calls": 11,
+        "estimated_cny": 0.106358,
+        "result_sha256": "2f276fcd17685424e6bc15db44f7debab26426d426103bd7d9b6a465dc814ae0",
+        "seconds": 63.61,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "4213462ed6072d3458acf23ed7eb35bbab972428",
+            "diff_sha256": "dc8459f8250df59ab23e62ea5b32d5ba03f2c798dca219c22a3008d1e9ad0cee",
+            "public_exit": 0,
+            "collected": 172,
+            "passed": 172,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "standard"
+        ],
+        "role_tokens": {
+          "Planner": 21183,
+          "Coder": 23246,
+          "Reviewer": 3911
+        },
+        "ledger_sha256": "5b215aec6dae593d768d7314c90f8cef1f217c8b06e554a55618896ddb84be10",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "dc8459f8250df59ab23e62ea5b32d5ba03f2c798dca219c22a3008d1e9ad0cee",
+        "report_sha256": "ef7f7109fc7e968dee178284a81dbf5c9c882f2833b4eb9b6473fc3fa67b0e4c",
+        "source_tree": "4213462ed6072d3458acf23ed7eb35bbab972428",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "7f3ff9761a03ff83f6dd1359125d2bd7c8f874e232f34cd7f305ac63db7849af"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "eb8b49349d219a8ff5694443d8238367a11b8c6d6ed04723143a66c1bb51aa0a"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "8d8fecb6f2db81aa499cdcea523c43e420b7aa8363fdaab5df959a84db75fb13"
+          }
+        }
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 39498,
+        "usage": {
+          "input_tokens": 7177,
+          "output_tokens": 1473,
+          "cache_read_input_tokens": 30848,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 6,
+        "seconds": 43.55,
+        "cli_usd": 0.088134,
+        "result_sha256": "4215adc6047dcb26f891ab25b255ad4c675022cdecf4d9c44848777358bcc357",
+        "patch_sha256": "f09f66d2889dcfc34d737392eaafa9c278e445837bcb3ae7261fcc4f2eac539f",
+        "mcp_runs": 1,
+        "source_tree": "8c1b72d76e04f6f1c55cd8f6fa2f99f547f85e34",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 621,
+            "failed": 0,
+            "collected": 621,
+            "sha256": "a5c02d9eaf96b15c3a5cb8c5fb0d8a7d9a48d2d4707733b48854383b2770b6a7"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "63764f20b1d68a7c427f5b034dcc878ad3faaba5bc95f3f2e1e38b30411d89a3"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "73c32303412d6a3d27b072c7b2e4314a5cdb1ae9abc1c5be09c1ff76c8c056d2"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/c0fec0de/anytree/issues/293",
+      "base": "2e0a1b956172654d75aff93277ce3d883355e0bf",
+      "upstream": "2e0a1b956172654d75aff93277ce3d883355e0bf",
+      "files": {
+        "issue.json": "bf82f09cc5f4f11517589be024a6713ec1944137df8c6b93745a2b190115f0b0",
+        "provided.py": "ac7c4c37d1e5cb9fc75ea2d2d4ff06b12d46055aa1eba9482c4b1acbc18f33c6",
+        "accept.py": "2b49fbca16f1c8804e767af04a00e9a237f457749ccebb72d9a4a23bcada56e3"
+      },
+      "public": [
+        "tests/test_resolver.py"
+      ],
+      "focus": [
+        "tests/test_resolver.py"
+      ],
+      "base_checks": {
+        "source_tree": "f54c043868ab776b40accc3249fdd9de3cb4b932",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 10,
+            "failed": 0,
+            "collected": 10,
+            "sha256": "c99603d11662616700bc90fa80d612ccc6a06ecaa7d43a54017927e063cdf1bf"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "31fd0472e46173dc3654c15f58b1450d6c1397c34f5cb8e05aa9b21ef036e9c5"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "dffa7f94629d663557062555ecd5d72d4f8355302358ebb30c58b7904902e2e4"
+          }
+        }
+      },
+      "economy": {
+        "status": "error",
+        "tokens": 18354,
+        "unknown": 0,
+        "calls": 4,
+        "estimated_cny": 0.045444,
+        "result_sha256": "dc82294eef4ea76b22cd19d35fee3cbd259e7bca696a0fd6b59c396e97dcea6a",
+        "seconds": 27.34,
+        "reason": "PlanningUnavailable",
+        "controller_stop": false,
+        "validation": [],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 18354
+        },
+        "ledger_sha256": "ce6bc13e2f8a6b7c8a41b922174100f5080fc3545e62b021288dc4d69fb66459",
+        "rejections": {},
+        "controller_stop_events": 0
+      },
+      "balanced": {
+        "status": "validation_failed",
+        "tokens": 105841,
+        "unknown": 0,
+        "calls": 17,
+        "estimated_cny": 0.234806,
+        "result_sha256": "75844f23aea62076e46a306082ad9bc4a1777ab89ca759992160fc61a1d30010",
+        "seconds": 64.0,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "35b69bb056d91a51f86b1b591c32cb9f3ae4854e",
+            "diff_sha256": "d63993438660cb0f46814f492726b49f49f4745ea5787ef72769f88640985aab",
+            "public_exit": 1,
+            "collected": 44,
+            "passed": 43,
+            "failed": 1,
+            "repro_exit": 0,
+            "level": "L0"
+          }
+        ],
+        "route": [
+          "light",
+          "full"
+        ],
+        "role_tokens": {
+          "Planner": 18189,
+          "Coder": 87652
+        },
+        "ledger_sha256": "c29b867979a849e091c7e5c1aa1a4372ee16fa910e72bba93d6d35d9923596e7",
+        "rejections": {},
+        "controller_stop_events": 0
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 51272,
+        "usage": {
+          "input_tokens": 10649,
+          "output_tokens": 2351,
+          "cache_read_input_tokens": 38272,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 9,
+        "seconds": 43.09,
+        "cli_usd": 0.131156,
+        "result_sha256": "d262bcf47f3c44c2ea4031a8969c835d85351df99269ba89f1cf9cb81d1e7b6a",
+        "patch_sha256": "ee3f0827270c802d26b4554db6df480aef979594aa706cd62197fdf9edcc3af6",
+        "mcp_runs": 1,
+        "source_tree": "2f84c44cc40f40aa756aa9134ed95bfbcfbb07d3",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 10,
+            "failed": 0,
+            "collected": 10,
+            "sha256": "4383d33245c6d525f9fe5485b6ed3a065bea7a2d354aa9e77597eab39c78f7bb"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "6f3e8ba47bf4b97bda3a183e801344ec427947ef486e7539177b59a227f0d680"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "53f5c1fb94e7e3407b1a5cabaa1f3314a410371a044b8e8489fd746e20626480"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/c0fec0de/anytree/issues/290",
+      "base": "2e0a1b956172654d75aff93277ce3d883355e0bf",
+      "upstream": "2e0a1b956172654d75aff93277ce3d883355e0bf",
+      "files": {
+        "issue.json": "9b40538515a393af74a41e62f1a2e33af75394df872fcc228d3528cb2f59cfb4",
+        "provided.py": "03c739a9bf916332b8acfb675aef7b34b1e610c74f4a62ae9d8910f1b6ba9e87",
+        "accept.py": "83567f3d50e03f4a5b87f3f07a003ca7973c4f20958c9d146af5bf46bac87123"
+      },
+      "public": [
+        "tests/test_node.py",
+        "tests/test_node_attach_detach.py",
+        "tests/test_node_integrity.py"
+      ],
+      "focus": [
+        "tests/test_node.py",
+        "tests/test_node_attach_detach.py",
+        "tests/test_node_integrity.py"
+      ],
+      "base_checks": {
+        "source_tree": "f54c043868ab776b40accc3249fdd9de3cb4b932",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 36,
+            "failed": 0,
+            "collected": 36,
+            "sha256": "7cbf3461c95b7da8c7eefcf5b534bdc7f497458d64c8b6c205dcfcde9c5ff635"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "fd738a704561c12e85a331ce68608909e4d6370accf40d8ce61ac3a688199778"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "54a3bea96ef95dff3450e034b0306c24e9cca1b1fe388cbd924b9dd5c869b027"
+          }
+        }
+      },
+      "economy": {
+        "status": "preflight_failed",
+        "tokens": 0,
+        "unknown": 0,
+        "calls": 0,
+        "estimated_cny": 0,
+        "result_sha256": "6ec8ed4f64ddf1a1a6d9ac39bfd975379488e9583214452f90a61967e8990b84",
+        "seconds": 15.25,
+        "reason": "RuntimeError",
+        "controller_stop": false,
+        "validation": [],
+        "route": [],
+        "role_tokens": {}
+      },
+      "balanced": {
+        "status": "preflight_failed",
+        "tokens": 0,
+        "unknown": 0,
+        "calls": 0,
+        "estimated_cny": 0,
+        "result_sha256": "43e49c8e8bc91b94f99dd7a1bf47abedd7a77579fb37f42c643d051f165e8bd4",
+        "seconds": 13.56,
+        "reason": "RuntimeError",
+        "controller_stop": false,
+        "validation": [],
+        "route": [],
+        "role_tokens": {}
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 184398,
+        "usage": {
+          "input_tokens": 27707,
+          "output_tokens": 10003,
+          "cache_read_input_tokens": 146688,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 17,
+        "seconds": 85.83,
+        "cli_usd": 0.461954,
+        "result_sha256": "b6559c7f76234beda18b92937659e592a107fe77853f9e52ed8e94edb980566e",
+        "patch_sha256": "78025fd47d1288011ae35ec1bae87ff929b8091094de5f2fde9b88a010f377ac",
+        "mcp_runs": 1,
+        "source_tree": "47e1b1418d7b4550dd4aaa7066c7f7f455452b56",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 36,
+            "failed": 0,
+            "collected": 36,
+            "sha256": "d3fb14bedb981c9aad44a8c1b7bc8b1fb8f2a5ce5139c5c3dc0ddb8dc9269794"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "0e15d2a926ae549e21b8a974a0470018570798cdc0444c85c35070280cc1cdae"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "0811d0fbd872271a9e47e720b32798b730fead2b5eed9b7b1bdc6c81276eb4a2"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/more-itertools/more-itertools/issues/1416",
+      "base": "afb9ea79d42484945bf5f41dd38175a013ab2e27",
+      "upstream": "dee080e17b6f9130c3e381f49578caa258e08a36",
+      "files": {
+        "issue.json": "6ec9f1745d83c6dd75b6a1b82a526b193a2eb108a735964756c918bdd06bf7a3",
+        "provided.py": "3bf6609e612fedbeb45eb18096d7ae8b59f875db28e71aa299bac0c6e500157d",
+        "accept.py": "b9f432562c7b4ed45fd4a4110910666aa2ee753dc54a9e5270d1da8daa376d83"
+      },
+      "public": [
+        "tests/test_more.py"
+      ],
+      "focus": [
+        "tests/test_more.py"
+      ],
+      "base_checks": {
+        "source_tree": "d73a646738c78297bc35b464947c4bb4c23774f0",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 633,
+            "failed": 0,
+            "collected": 633,
+            "sha256": "eeb89c6cb7cdc7a9e686b150b8a82b3846803afab1f962a1dba9dbb236daa797"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "b8fcaccd99d757440ee6fcf1b46d064d8e930a5e3221f02d3cc41e3e5adf0f11"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "ee9c98c72df2cebdaaa19d5de9e0a6fe7c07c9527b2286d8e0f8bd35e610d2ad"
+          }
+        }
+      },
+      "economy": {
+        "status": "validation_failed",
+        "tokens": 102367,
+        "unknown": 0,
+        "calls": 17,
+        "estimated_cny": 0.230426,
+        "result_sha256": "f6cd949330d7b4254fc4f2ac7ed4a3095c9968578f958afc8b72e3a689ab52a1",
+        "seconds": 406.92,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "b9997b0e829f5f70c8bcef18cb5ad4a0717586f5",
+            "diff_sha256": "05e9f52d2dd96ab8b0cd801c330c03038fc7f3b0b22ec5f1214899f5ee3a456e",
+            "public_exit": 1,
+            "collected": 639,
+            "passed": 636,
+            "failed": 3,
+            "repro_exit": 0,
+            "level": "L0"
+          },
+          {
+            "tree": "7e3f9f104d7f8d39281be3f56aa2eb56d47cd2d2",
+            "diff_sha256": "db4ed68666146ccb985ba28161bea0269063e8bf792049c40173773c0ddc02a0",
+            "public_exit": 1,
+            "collected": 639,
+            "passed": 638,
+            "failed": 1,
+            "repro_exit": 1,
+            "level": "L0"
+          }
+        ],
+        "route": [
+          "standard",
+          "full"
+        ],
+        "role_tokens": {
+          "Planner": 30357,
+          "Coder": 72010
+        },
+        "ledger_sha256": "c9a138a4a9b00ac9c224319e796d4a96dba2707b43f48e4ea489d5606ab3c798",
+        "rejections": {},
+        "controller_stop_events": 0
+      },
+      "balanced": {
+        "status": "validation_failed",
+        "tokens": 86979,
+        "unknown": 0,
+        "calls": 17,
+        "estimated_cny": 0.191388,
+        "result_sha256": "fe01b3f89fac49c6fa716b8e309de6e6f8df5ae01280bd1266981ecb07e277ee",
+        "seconds": 223.34,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "8949120f9c7ee08dde1a5e44b4812845a9eb93a5",
+            "diff_sha256": "b7f7c82763e0f0122f27617d7308bbea05acbe7d9796d134d749e33f24c014d1",
+            "public_exit": 1,
+            "collected": 635,
+            "passed": 634,
+            "failed": 1,
+            "repro_exit": 1,
+            "level": "L0"
+          }
+        ],
+        "route": [
+          "standard",
+          "full"
+        ],
+        "role_tokens": {
+          "Planner": 30398,
+          "Coder": 56581
+        },
+        "ledger_sha256": "a4d7f3ce6601831471936ab910a259659efc99a054fc04866b7d3df5941bf833",
+        "rejections": {
+          "read_symbol": 1
+        },
+        "controller_stop_events": 0
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 85630,
+        "usage": {
+          "input_tokens": 8993,
+          "output_tokens": 6109,
+          "cache_read_input_tokens": 70528,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 11,
+        "seconds": 134.86,
+        "cli_usd": 0.232954,
+        "result_sha256": "b2696f1d6b8c66fdf91a31fd7641ce71901abdd25a5f16e45d7ee1aa1c72cd31",
+        "patch_sha256": "97384a79ebc86c72b2859ce46152f967c41e81487f5650f0b71aa2f4207ca6ab",
+        "mcp_runs": 1,
+        "source_tree": "996e0231f5ce4a5218be3c9dd7b34f753b7f11d4",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 633,
+            "failed": 0,
+            "collected": 633,
+            "sha256": "596cb5327645f466de3692e656c253ed346b3db6cf2b9fb7a1ffc6b52e814d17"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "b3af5905a7e575ba7d9a275c4086dfaf590af49781e9c56faace694a36cefac6"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "01a546bdb2f52321c8bfbb0aae209bf4dd9d27e1025607cfed6ca0a9b5871c28"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/python-humanize/humanize/issues/566",
+      "base": "95995e832420c72b8994ceb25061c4c0f8f7506a",
+      "upstream": "5455ef847853c62582bcb03092e85b042ab45ad8",
+      "files": {
+        "issue.json": "d502d0e67f9c0d3bd2d77c0318a9fc4af535a68a1918c8c40cb82b258b2bc300",
+        "provided.py": "98c1b16ad695e3b16b12abd287debf3f3d3d461e920f2bb1c1cb3e5cbb45e231",
+        "accept.py": "9faf5341e4cf4362da4f9d3b0fa0f215db160259a491b2816493925b0075ff24"
+      },
+      "public": [
+        "tests/test_filesize.py"
+      ],
+      "focus": [
+        "tests/test_filesize.py"
+      ],
+      "base_checks": {
+        "source_tree": "01827ef1943ddef5323b22e43ab2ec8ae626c747",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 76,
+            "failed": 0,
+            "collected": 76,
+            "sha256": "d60355cf3e2646db0dc72c3e80733da9f1b153fe436aa78cba76ad82074f30a0"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "8f88cf2cd1f0567b300b8986a15628a882d76ac03e5b06e35a0dd6e845f081ad"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "644ac4341e0e89835327555a1142e0bf7291b06f6481bbe9667e0331f9024f88"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 27600,
+        "unknown": 0,
+        "calls": 7,
+        "estimated_cny": 0.063522,
+        "result_sha256": "d027740e84a6dcc4f7220604f276e3c71f4373bc475c39ab0387ddfec52fcce2",
+        "seconds": 64.52,
+        "reason": null,
+        "controller_stop": true,
+        "validation": [
+          {
+            "tree": "f604f0710db6c40409715313f19a6e04bbe34099",
+            "diff_sha256": "13fac745d6a5289a247eb3e3b968a9dc1c6843ae24c9b0031cc1bc835b041079",
+            "public_exit": 0,
+            "collected": 76,
+            "passed": 76,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 15970,
+          "Coder": 8055,
+          "Reviewer": 3575
+        },
+        "ledger_sha256": "c55d607c32ed44bb0fd73773c3b0df53197a9f0ea2aa4adb3c00e72a63548641",
+        "rejections": {},
+        "controller_stop_events": 1,
+        "patch_sha256": "13fac745d6a5289a247eb3e3b968a9dc1c6843ae24c9b0031cc1bc835b041079",
+        "report_sha256": "673ac6fdc4f0db8cc02e3d17417ae844c52f6f80e948e604aa51cfec36caae3a",
+        "source_tree": "f604f0710db6c40409715313f19a6e04bbe34099",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 76,
+            "failed": 0,
+            "collected": 76,
+            "sha256": "4395da6a4c3cde5c1fcb49dde9fabd447e8a1fdc086cd890d0aebb69b9873c9e"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "3cf2f4d2fcc50386e65aeeab6f088f28b022ba8d342e10f77b7f4066b63afa18"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "567f47cfa27c20844b58fdac3ed356068ff6f3ebacad68177996942345092de6"
+          }
+        }
+      },
+      "balanced": {
+        "status": "awaiting_diff_approval",
+        "tokens": 47719,
+        "unknown": 0,
+        "calls": 9,
+        "estimated_cny": 0.109034,
+        "result_sha256": "66e75b75b1822f39dbd376708608706dc0a9dc86f6a19e5f13648ab1d2b43042",
+        "seconds": 68.05,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "15018a3900d018374d66f034a2275b0ceaf8983b",
+            "diff_sha256": "ed07c54a4a87ff69db952480ee10759b0157db386caf01ff803cd2b5f5b0f3c0",
+            "public_exit": 0,
+            "collected": 78,
+            "passed": 78,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 14200,
+          "Coder": 29583,
+          "Reviewer": 3936
+        },
+        "ledger_sha256": "b9df2b6639f789dd9a99aec5af5522ee0be5e088f5e0931a58e02c925408e12b",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "ed07c54a4a87ff69db952480ee10759b0157db386caf01ff803cd2b5f5b0f3c0",
+        "report_sha256": "a4b0760ae80c00db922314d6dfc8dc0561598c9cd543b4ac70763ef5c92b36da",
+        "source_tree": "b2512b122e2b368c40a1216e260b349a450cc4fc",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 76,
+            "failed": 0,
+            "collected": 76,
+            "sha256": "a51e15e49f0e2c9b11711df7650f5fbf7f064c29b37f07c9598b422fe26f46a1"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "5eccc67c18f4e7d2617926b4fd1df345c675da20ffa511b0734c3d55aa9d24f3"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "782eb80f83ed8f1f3c1c6463b62680ae72428f3b100a32c97d38cd20ec1a8300"
+          }
+        }
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 23820,
+        "usage": {
+          "input_tokens": 6309,
+          "output_tokens": 1639,
+          "cache_read_input_tokens": 15872,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 4,
+        "seconds": 44.41,
+        "cli_usd": 0.080456,
+        "result_sha256": "4d94fc2df652dbee15fa9adfdbb0f375a5329492544aea9c4c2aa4215df5dea7",
+        "patch_sha256": "ce1de3c887c6a0a2fa6cd7fd7337a9afc1bee1551dbc6007d6956f67b71e14cb",
+        "mcp_runs": 1,
+        "source_tree": "1532c6712008811a5cfa0f9e7331862dbfd16e38",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 76,
+            "failed": 0,
+            "collected": 76,
+            "sha256": "9d81ae9a8a1a9f4a15ad0489f22216d500ebb8c76229f7ffd3b1472c5350b065"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "da6cee9c0fa6743c3d276ae654b179a356952782b2f116d23475966b7fc6b184"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "1bd3afc906ba1818b29e0f6fbfa735861ebc5a93e2a78240870a5362b5884304"
+          }
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/python-humanize/humanize/issues/423",
+      "base": "95995e832420c72b8994ceb25061c4c0f8f7506a",
+      "upstream": "5455ef847853c62582bcb03092e85b042ab45ad8",
+      "files": {
+        "issue.json": "73c7cfa772fe18739a8912e76118f9cb113d5f667276b9ac76abd3ebc836421c",
+        "provided.py": "a6f7f7aa11b59448012ce321c662141b562cc3d6059d6ff4f7ae2cd756844c90",
+        "accept.py": "eb78e93ee9703f5f670be6840769605a1ba5be5a2fb188fae6c190d077d04348"
+      },
+      "public": [
+        "tests/test_number.py"
+      ],
+      "focus": [
+        "tests/test_number.py"
+      ],
+      "base_checks": {
+        "source_tree": "01827ef1943ddef5323b22e43ab2ec8ae626c747",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 241,
+            "failed": 0,
+            "collected": 241,
+            "sha256": "7ccadcdbd665b32a1098dce236b95439fa2eaf190e9ec4d6a42de7d49537a20d"
+          },
+          "provided": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "20387c8dfdcb77b5d21412b507d08e06d12dd52cdbfb9c3482cba60e675bd919"
+          },
+          "accept": {
+            "code": 1,
+            "passed": 0,
+            "failed": 1,
+            "collected": 1,
+            "sha256": "b6aae24d3985eafb75c14bc064a3b0cd654a0399e99b0fdcc30146dbb8b9cd06"
+          }
+        }
+      },
+      "economy": {
+        "status": "awaiting_diff_approval",
+        "tokens": 93484,
+        "unknown": 0,
+        "calls": 15,
+        "estimated_cny": 0.206618,
+        "result_sha256": "9476249b3c6f82d87d33ccdf8d27df8ccec8c834158bb97d3b7363d529b5e362",
+        "seconds": 86.95,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "8d7855634a9d4acdaaa14ece73ec9b874809f796",
+            "diff_sha256": "ba37b844ebd4d0ffce5a74412f7ffd7e2c6908dc3223dcb51d184c4745478762",
+            "public_exit": 0,
+            "collected": 245,
+            "passed": 245,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 17490,
+          "Coder": 71684,
+          "Reviewer": 4310
+        },
+        "ledger_sha256": "d6666cb3c80fb7c38c635ffa9978211aca7fbc15634a5ae46d6f4607ed64dfb7",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "ba37b844ebd4d0ffce5a74412f7ffd7e2c6908dc3223dcb51d184c4745478762",
+        "report_sha256": "e4c83176450f06fe58e920fcbf5078c758c62210e615f32b4df44c4e95313915",
+        "source_tree": "3716d568cd1f06777a873221a57a379ef31f0571",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 241,
+            "failed": 0,
+            "collected": 241,
+            "sha256": "c4bca85e4cffd87c9adcb0b07f8047b1351a67cdfd6c7ad0bc5a5657e5829009"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "06bda3529325e113ab634060953db6b36a968907720c58ec9af4f869d4c89f17"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "12d4dea0f5e90e54fc4cea20c0beeb7f027e19165357c55f342e1b1eb1b9bf9a"
+          }
+        }
+      },
+      "balanced": {
+        "status": "awaiting_diff_approval",
+        "tokens": 79603,
+        "unknown": 0,
+        "calls": 13,
+        "estimated_cny": 0.180794,
+        "result_sha256": "9f4a41bdb19fbb651dffe92e1a119e7497259fe9bbd379718e7633b5314a8900",
+        "seconds": 82.27,
+        "reason": null,
+        "controller_stop": false,
+        "validation": [
+          {
+            "tree": "5b7b9a45b9990032ca3e52918b38e96f89d30678",
+            "diff_sha256": "15db83e8018b85295eb9db0bf4c57d783ce0a6d3f04226134416751ed67c2d8c",
+            "public_exit": 0,
+            "collected": 249,
+            "passed": 249,
+            "failed": 0,
+            "repro_exit": 0,
+            "level": "L3"
+          }
+        ],
+        "route": [
+          "light"
+        ],
+        "role_tokens": {
+          "Planner": 17031,
+          "Coder": 58195,
+          "Reviewer": 4377
+        },
+        "ledger_sha256": "7611b4331a56c30be6fcade756524ca3ad0591d0c7e4cceb11a5e8c95166fd69",
+        "rejections": {},
+        "controller_stop_events": 0,
+        "patch_sha256": "15db83e8018b85295eb9db0bf4c57d783ce0a6d3f04226134416751ed67c2d8c",
+        "report_sha256": "5f80537d10111d91552708ac6f37e26d49a11f5131b17945c728c1c73477a818",
+        "source_tree": "8e4233af3a7362d0698fa43dba17efedb806311d",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 241,
+            "failed": 0,
+            "collected": 241,
+            "sha256": "de41f6ac1b950f77b497168eb65e09189b8c360ea005544c0cd0c2a0a6e103d7"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "98c7bffd6e0160f46804d42f002c58696fc214be55e1774eda250d07e802c5ab"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "a4c4222c9672ee70a151564d37559a980b88892479015138a78c65422584f7df"
+          }
+        }
+      },
+      "claude": {
+        "status": "success",
+        "is_error": false,
+        "denials": 0,
+        "tokens": 38498,
+        "usage": {
+          "input_tokens": 8097,
+          "output_tokens": 3009,
+          "cache_read_input_tokens": 27392,
+          "cache_creation_input_tokens": 0
+        },
+        "turns": 6,
+        "seconds": 53.36,
+        "cli_usd": 0.129406,
+        "result_sha256": "6574a7781f35741af3d549a22810406213ef57397d7ae7a2ebd2c5443b2bb82f",
+        "patch_sha256": "e04a0abc3053c3d2e4ae220298f64b32560d2c2d996afd2893701c601397fcba",
+        "mcp_runs": 1,
+        "source_tree": "58375ba99cce2f4bd8390954b4ec022696eb4fec",
+        "checks": {
+          "public": {
+            "code": 0,
+            "passed": 241,
+            "failed": 0,
+            "collected": 241,
+            "sha256": "1a247a3f7096835136e147cd1b7eed56e28e066cb23657c797a327f38a1bd190"
+          },
+          "provided": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "dcb1ff951e5ba74a50908982d3ab67d41e07c2feba5527c4b138179069f31611"
+          },
+          "accept": {
+            "code": 0,
+            "passed": 1,
+            "failed": 0,
+            "collected": 1,
+            "sha256": "a67387bc4abcec8334f69a0539505c5e16be1e23e193500d66d345b14f413680"
+          }
+        }
+      }
+    }
+  ],
+  "extra": [
+    {
+      "status": "validation_failed",
+      "tokens": 126639,
+      "unknown": 0,
+      "calls": 17,
+      "estimated_cny": 0.281778,
+      "result_sha256": "336ac98d1eaa9877e3816758505effe5caf5f8997dd9d1e507af9a60a8eb795d",
+      "seconds": 69.34,
+      "reason": null,
+      "controller_stop": false,
+      "validation": [
+        {
+          "tree": "463d2739e615a8cdd58f02f7b5032a201cff63a3",
+          "diff_sha256": "3e7c97017f668445ce02cc6d64e19e920b71ec0333de8debe2a4c43c230971f8",
+          "public_exit": 1,
+          "collected": 36,
+          "passed": 30,
+          "failed": 6,
+          "repro_exit": 1,
+          "level": "L0"
+        }
+      ],
+      "route": [
+        "standard",
+        "full"
+      ],
+      "role_tokens": {
+        "Planner": 37077,
+        "Coder": 89562
+      },
+      "ledger_sha256": "7c80719d1d3fa009e00c078f6138ce16b5184fe5b6a65655981576dca0102cb6",
+      "rejections": {},
+      "controller_stop_events": 0,
+      "arm": "economy",
+      "number": 290,
+      "kind": "configured_focus"
+    },
+    {
+      "arm": "economy",
+      "number": 921,
+      "kind": "blocked",
+      "status": "environment_blocked",
+      "result_sha256": "81098809c9377706cbb524240c8f9a75369180a7f5e062423ca65153e7735e73",
+      "tokens": 0,
+      "estimated_cny": 0
+    },
+    {
+      "status": "validation_failed",
+      "tokens": 116916,
+      "unknown": 0,
+      "calls": 17,
+      "estimated_cny": 0.268398,
+      "result_sha256": "76d4cff7a5882915e08fea8a9b123110cbed80b91ef450e74592b16e37c3e681",
+      "seconds": 86.95,
+      "reason": null,
+      "controller_stop": false,
+      "validation": [
+        {
+          "tree": "17a51821f560ed8cfacc7412ee34ebf01e56da63",
+          "diff_sha256": "3995c14a0e930e81ea88512ebe344d28a0c9a3109d44b2cef5b464d1009a425a",
+          "public_exit": 1,
+          "collected": 52,
+          "passed": 38,
+          "failed": 14,
+          "repro_exit": 1,
+          "level": "L0"
+        }
+      ],
+      "route": [
+        "standard",
+        "full"
+      ],
+      "role_tokens": {
+        "Planner": 27681,
+        "Coder": 89235
+      },
+      "ledger_sha256": "657efd4d9050273ba8295ec6bcbf87c3370176691f4c5cd1b889fa706e224ec2",
+      "rejections": {
+        "run_tests": 1
+      },
+      "controller_stop_events": 0,
+      "arm": "balanced",
+      "number": 290,
+      "kind": "configured_focus"
+    },
+    {
+      "arm": "balanced",
+      "number": 921,
+      "kind": "blocked",
+      "status": "environment_blocked",
+      "result_sha256": "96c802b601692c9d416212889aa9eff7012d126521732f392924165b3f6eb3e6",
+      "tokens": 0,
+      "estimated_cny": 0
+    }
+  ],
+  "mutations": [
+    {
+      "number": 761,
+      "name": "upper_only",
+      "parent": "f305045e1615424132947ae3e46194b0d3821084",
+      "tree": "4bf4a0044b9103861694669d155bcbf6f80804df",
+      "sha256": "baf77f9be7a560ba312271fa49e047b24d25ad962c199abcce4b03ebe321a1cf",
+      "provided": 0,
+      "accept": 1
+    },
+    {
+      "number": 805,
+      "name": "two_chars",
+      "parent": "2db3426b50d573c13b75c284ce38ce90a001025c",
+      "tree": "d4cae8acb27f1e452cbca2711a7172aacf227680",
+      "sha256": "0e3ed998885bbd83c420d93771f2794c95bc64ba4c4b9e7d5470697f081ea8bf",
+      "provided": 0,
+      "accept": 1
+    },
+    {
+      "number": 877,
+      "name": "max",
+      "parent": "923094f1c9aeca990e289d12f241b1cddd98d2c4",
+      "tree": "03b68f94092cc3c5cf520c6b770cc5accc5880f0",
+      "sha256": "9c8d5b13f9240119d2d3e69afa6c818ecd96f57bb98e573914b53372d3cc4041",
+      "provided": 0,
+      "accept": 1
+    },
+    {
+      "number": 877,
+      "name": "one_over",
+      "parent": "923094f1c9aeca990e289d12f241b1cddd98d2c4",
+      "tree": "f1001e393f2d7dd6cc9ac2583f5fc4915108109d",
+      "sha256": "4e27adc90d8b1c2bdfa533961ab4d07165e92c644cfefadc3d419449945ca5fe",
+      "provided": 1,
+      "accept": 0
+    },
+    {
+      "number": 877,
+      "name": "zero",
+      "parent": "923094f1c9aeca990e289d12f241b1cddd98d2c4",
+      "tree": "d71d8c567aea03124efae36141de1188ef913e9f",
+      "sha256": "684e254265fb3819b40764f0f6e5db57b9abc9488640e1e7e4031138cce60af1",
+      "provided": 0,
+      "accept": 1
+    }
+  ],
+  "compatibility": {
+    "base": {
+      "code": 0,
+      "sha256": "953ee510813c3c094c715e2a9fd1872f98427bed8dcd4a272aa29e037bf3a75e",
+      "tree": "79056f123f91a4459335b986b33cc5c9459364f5"
+    },
+    "economy": {
+      "code": 1,
+      "sha256": "e2757e6e7e831d92b2fca6656b526ac0059055ec1057fe65e947ccb43387ab2c",
+      "tree": "f305045e1615424132947ae3e46194b0d3821084"
+    },
+    "balanced": {
+      "code": 0,
+      "sha256": "e0993560357704771f043eab05031a7440c9a2fba7c6bf1d94afc9612fa39d8e",
+      "tree": "4213462ed6072d3458acf23ed7eb35bbab972428"
+    },
+    "claude": {
+      "code": 0,
+      "sha256": "cb6976a29d9721fcee79e997c7fe99580beb80310e6493a2f561ba9799264297",
+      "tree": "8c1b72d76e04f6f1c55cd8f6fa2f99f547f85e34"
+    }
+  },
+  "unreleased": [
+    {
+      "number": 1416,
+      "arm": "economy",
+      "original_patch": "db4ed68666146ccb985ba28161bea0269063e8bf792049c40173773c0ddc02a0",
+      "source_tree": "dfba80a9dfa4c96e0ecd9bd5334335d37157c3c4",
+      "checks": {
+        "public": {
+          "code": 0,
+          "passed": 633,
+          "failed": 0,
+          "collected": 633,
+          "sha256": "77eed7d693506c4e0b15dfb0521a3c5c97f5fcd53ae3a392098a48af108f8a62"
+        },
+        "provided": {
+          "code": 1,
+          "passed": 0,
+          "failed": 1,
+          "collected": 1,
+          "sha256": "0423fd4760fa2976f97243ef5ae4cb16a6da961f0403f6c1a683e6d42407c1e7"
+        },
+        "accept": {
+          "code": 0,
+          "passed": 1,
+          "failed": 0,
+          "collected": 1,
+          "sha256": "49f94f1fc3ca580786e7e7f4500c60b16199342a7e5fc9b92e2a6ac20a9380a1"
+        }
+      }
+    },
+    {
+      "number": 1416,
+      "arm": "balanced",
+      "original_patch": "b7f7c82763e0f0122f27617d7308bbea05acbe7d9796d134d749e33f24c014d1",
+      "source_tree": "4b4e27add95fd6648382686d09b6fd235b263f7e",
+      "checks": {
+        "public": {
+          "code": 0,
+          "passed": 633,
+          "failed": 0,
+          "collected": 633,
+          "sha256": "4689d1869ae0cba13115c06e18d7b56f77d041d0f222a69c82a3e100268d1e60"
+        },
+        "provided": {
+          "code": 1,
+          "passed": 0,
+          "failed": 1,
+          "collected": 1,
+          "sha256": "09c1210ff263800f670122908f6e8442ba7ee32b4fe2926cce74ad5a5170d449"
+        },
+        "accept": {
+          "code": 0,
+          "passed": 1,
+          "failed": 0,
+          "collected": 1,
+          "sha256": "23bc505719e007120076eed2e138b539aaacb6651ba3d657b53d442f562910ea"
+        }
+      }
+    },
+    {
+      "number": 293,
+      "arm": "balanced",
+      "original_patch": "d63993438660cb0f46814f492726b49f49f4745ea5787ef72769f88640985aab",
+      "source_tree": "a9e01bfdc038d1d4efd03faef07624223669243a",
+      "checks": {
+        "public": {
+          "code": 0,
+          "passed": 10,
+          "failed": 0,
+          "collected": 10,
+          "sha256": "3dc1214e649e8fbc19e6b512a2633515d327bb9cc9d2da9767b254d9d77e8bde"
+        },
+        "provided": {
+          "code": 0,
+          "passed": 1,
+          "failed": 0,
+          "collected": 1,
+          "sha256": "8c1cd015217af22ea89077dbd78e6b269fd07d5725b3ac5a217308c520cae982"
+        },
+        "accept": {
+          "code": 0,
+          "passed": 1,
+          "failed": 0,
+          "collected": 1,
+          "sha256": "9b566a13c1f662c8a3aca7be7409f48048013f7183cb230d2064970176277679"
+        }
+      }
+    },
+    {
+      "number": 868,
+      "arm": "balanced",
+      "original_patch": "430f407b03b3cc55fc3ce3d334aa7ad079bc929c490b2dfc83c7550bbccd7698",
+      "source_tree": "1f50cd570b0b1de1d5829cbcfe66fc84ff137200",
+      "checks": {
+        "public": {
+          "code": 0,
+          "passed": 621,
+          "failed": 0,
+          "collected": 621,
+          "sha256": "4503775c7864633c890640e44283558dfd7b3028f25f0e9a2e043cf6b0e978f5"
+        },
+        "provided": {
+          "code": 1,
+          "passed": 0,
+          "failed": 1,
+          "collected": 1,
+          "sha256": "e2512c99f903bf15ea06a4da229a089e7edb3dff27e6d25239361d4ca296c39a"
+        },
+        "accept": {
+          "code": 1,
+          "passed": 0,
+          "failed": 1,
+          "collected": 1,
+          "sha256": "44cdecbd82a65b6aa884c034d10b449cea3076f7689ae9cb8123ceab12ab4520"
+        }
+      }
+    },
+    {
+      "number": 290,
+      "arm": "economy",
+      "original_patch": "3e7c97017f668445ce02cc6d64e19e920b71ec0333de8debe2a4c43c230971f8",
+      "source_tree": "463d2739e615a8cdd58f02f7b5032a201cff63a3",
+      "checks": {
+        "public": {
+          "code": 1,
+          "passed": 30,
+          "failed": 6,
+          "collected": 36,
+          "sha256": "c868f45c3bf9d2f096838876f7333af916e819bbe2cb680b2c0512fad424e8b4"
+        },
+        "provided": {
+          "code": 1,
+          "passed": 0,
+          "failed": 1,
+          "collected": 1,
+          "sha256": "3bda1b2d32c574ac08b71567e13ca819551035bc584465dd4250d67792c17d07"
+        },
+        "accept": {
+          "code": 1,
+          "passed": 0,
+          "failed": 1,
+          "collected": 1,
+          "sha256": "09ebb2f15d5888c4fd7be37908e6a84ac378ab94862f1e9634b0dd34c3fd4452"
+        }
+      }
+    },
+    {
+      "number": 290,
+      "arm": "balanced",
+      "original_patch": "3995c14a0e930e81ea88512ebe344d28a0c9a3109d44b2cef5b464d1009a425a",
+      "source_tree": "95300c4837ece408480906b93beaa82378a5216c",
+      "checks": {
+        "public": {
+          "code": 1,
+          "passed": 34,
+          "failed": 2,
+          "collected": 36,
+          "sha256": "1fbb8ec4444f26a8b3fe4a0464f07a6fd6a831ad2494f2e7c87ff7fb6b96e6da"
+        },
+        "provided": {
+          "code": 1,
+          "passed": 0,
+          "failed": 1,
+          "collected": 1,
+          "sha256": "f49785ec827c4493d821806f1ecf3a976afc00713eb6cdbecfb7821eca10c1d0"
+        },
+        "accept": {
+          "code": 1,
+          "passed": 0,
+          "failed": 1,
+          "collected": 1,
+          "sha256": "76c306976d7f2674ce6f2db3b8c9dfd88907603febef963fb2c51939b55a9c0d"
+        }
+      }
+    }
+  ]
+}

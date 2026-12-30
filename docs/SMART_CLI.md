@@ -104,3 +104,12 @@ Write-Output "/node-image $id"
 `python -m benchmark.quick_pairs manifest.json results.jsonl new-report.json` 只汇总已有证据，不启动模型。manifest 包含两个不同名称的 arms 以及 tasks 数组。每项需有 issue、base_commit、issue_sha256、protocol_sha256 和 evaluator_sha256。协议需预先固定时间、额度、工具、允许访问的上下文、镜像和验收命令。每行结果重复完全相同的任务字段，另含 arm、evidence_sha256、independent，以及可选的 cost_rmb、tokens、seconds。独立结果仅接受 passed、failed、blocked、not_executed。
 
 缺少任务会在输出标记 missing 并返回非零。缺费用时不计算总费用，测试结果和账单需另行查验。报告不会将待审批计作独立通过。已阅读参考修复的样例和明确给出答案的题面不用于盲测。
+
+## 从验证到人工复核
+
+- 使用 `--smart --adaptive --mode economy` 并冻结复现后，首轮轻量任务可在修改生效、同一源码树的公开自测和冻结复现都通过时结束 Coder。仅限单一定位源码、无明确补测要求等条件，末尾仍须执行正式验证和只读审查。报告中的 `coder_stop` 仅记录生成停止，不能作为批准依据。
+- 在 `review.html` 查看待人工核验的验收项、日志和 PR 草稿。题面勾选项及预期行为是核对提示。冻结用例通过不能证明每一项需求成立。草稿只在有可审阅补丁时生成，发布仍需显式审批。
+- 模型请求仅在客户端禁用内部重试、确认连接池或建连超时且有剩余请求额度时自动多尝试一次。读写超时或用量未知会停止，不能根据异常判断是本地网络还是服务方故障。续审与普通修复在历史中分开核算。
+- 缓存清理在原有 512 MiB 总限额内优先保留近七天有候选的未完成版本，空间不足仍可能失效。可用 `/review check` 核对符合续审条件的任务。已有测试始终受保护，无法定位可靠定向范围时应检查依赖和仓库配置。
+
+[查看 15 题 CLI 对照和兼容性反例](../benchmark/reports/cli15/README.md)
