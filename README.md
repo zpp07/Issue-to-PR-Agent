@@ -120,6 +120,8 @@ python service_http.py --open --fake-publisher
 
 **[同一模型、三种工具流程、15 个真实 Issue](benchmark/reports/cli15/README.md)**　用 DeepSeek Flash 生成本地候选，在干净基线上检查原仓回归、公开复现和独立用例。经济模式交付并通过 **11/15**，均衡模式 **10/15**，Claude Code 工具循环 **15/15**。本组没有显示出相对 Claude Code 的成本或成功率优势。对照的交付要求不同，详见协议。
 
+**[5 道失败题复测](benchmark/reports/cli15/README.md#失败题复测)**　改进精确编辑提示、修订预算和按类定位测试后，两种模式各交付并通过 **4/5**。未放行的 anytree #290 在修订后通过 96 项定向测试和复现，事后检查仍发现回滚会改变兄弟节点顺序。复测只涵盖已知难题，单独统计。
+
 **一个漏检案例**　[boltons #761](https://github.com/mahmoud/boltons/issues/761) 的经济组候选通过 621 项公开回归和两份用例，事后发现显式传入 `schemes=None` 会触发异常。[下载逐题结果页](https://raw.githubusercontent.com/zpp07/Issue-to-PR-Agent/master/benchmark/reports/cli15/review.html)后可离线展开查看三组结果，也可直接[复算记录](benchmark/reports/cli15/verify.py)。
 
 **[Agent 写错了测试怎么办？](benchmark/reports/oracle_revision/README.md)**　boltons #855 的复现用例凭空补了 269 个零。查看系统如何在冻结前发现问题，以及为什么五题中只有两题最终进入人工审批。附[可离线复算的记录](benchmark/reports/oracle_revision/records.json)。
