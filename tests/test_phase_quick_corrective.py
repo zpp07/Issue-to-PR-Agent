@@ -1,4 +1,5 @@
 """Budgeted repair, exact edits and static test discovery (no external services)."""
+import hashlib
 import json
 from types import SimpleNamespace as NS
 
@@ -32,7 +33,8 @@ def test_anchor_hints_preserve_whitespace_and_never_guess_a_write(tmp_path):
     denied = tool("replace_text", dict(path="other.py", old="return 4", new="return 5"))
     assert "old=" not in denied.content and denied.metadata["edit_rejection"] == "not_in_plan"
     result = tool("replace_text", dict(path="mod.py", old=samples[1], new=samples[1].replace("4", "5")))
-    assert result.metadata["mutation_applied"] and p.read_bytes() == original[::-1].replace(b"4", b"5", 1)[::-1]
+    assert result.metadata["mutation_applied"]
+    assert p.read_bytes() == original.replace(b"two():\r\n    return 4", b"two():\r\n    return 5")
 
 
 @pytest.mark.parametrize("old,path,extra", [
@@ -109,3 +111,32 @@ def test_short_class_name_disambiguates_generic_method(tmp_path):
     git_run(root, ["add", "."])
     result = analyze(root, discover(root), dict(title="TTL count wrong"))
     assert result["covered_sources"] == ["cache.py"]
+
+
+def test_reverted_candidate_and_review_block_are_not_reported_as_failed_tests(tmp_path):
+    from core.quick_recovery import blocked_candidate, diagnose
+    from core.quick_report import last_result, report
+    folder = tmp_path / "123456789abc"
+    folder.mkdir()
+    digest = hashlib.sha256(b"changed").hexdigest()
+    data = dict(status="validation_failed", issue="example", active_role="Reviewer",
+                reviewer_started=True, diff_sha256=digest,
+                rounds=[dict(level="L3", public_exit=0, repro_exit=0, diff_sha256=digest)])
+    notes = b"<script>unsafe()</script>"
+    (folder / "review-notes.txt").write_bytes(notes)
+    data["review_notes_sha256"] = hashlib.sha256(notes).hexdigest()
+    def render():
+        (folder / "result.json").write_text(json.dumps(data))
+        return report(folder).read_text(encoding="utf8")
+
+    page = render()
+    assert "审查后未放行" in page and "审查后未放行" in last_result(tmp_path)
+    assert "&lt;script&gt;" in page and "<script>" not in page
+    (folder / "review-notes.txt").write_text("changed")
+    assert "审查反馈缺失或摘要不匹配" in render()
+    for flags in [dict(review_skipped="model_limit"), dict(model_error={"role":"Reviewer"}),
+                  dict(diff_sha256="other"), dict(status="awaiting_diff_approval")]:
+        assert blocked_candidate(dict(data, **flags)) is None
+    data.update(diff_sha256=hashlib.sha256(b"").hexdigest(), active_role="Coder", reviewer_started=False)
+    assert "修订后无候选" in render() and "修订后无候选" in last_result(tmp_path)
+    assert "/retry" not in diagnose(data) and "未批准候选缺失" not in render()

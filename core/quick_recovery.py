@@ -171,8 +171,29 @@ def apply_candidate(root, base, data, old):
     return patch
 
 
+def blocked_candidate(data):
+    """Explain a blocked revision from local evidence. Never change approval state."""
+    rounds = data.get("rounds") or []
+    if (data.get("status") != "validation_failed" or not rounds or data.get("model_error")
+            or data.get("unverified_tree") or data.get("review_skipped") or data.get("retry_from")):
+        return None
+    final, last = data.get("diff_sha256"), rounds[-1]
+    if not final or not last.get("diff_sha256"):
+        return None
+    if final == hashlib.sha256(b"").hexdigest() and final != last["diff_sha256"]:
+        return ("修订后无候选", "此前验证仅对应旧版本，当前差异为空。请重新规划修复。")
+    if (final == last["diff_sha256"] and last.get("level") in ("L2", "L3")
+            and last.get("public_exit") == 0 and last.get("repro_exit", 0) == 0
+            and data.get("active_role") == "Reviewer" and data.get("reviewer_started")):
+        return ("本地验证通过，审查后未放行", "请核对审查记录和计划约束。补丁不可审批或发布。")
+    return None
+
+
 def diagnose(data):
     lines = []
+    blocked = blocked_candidate(data)
+    if blocked:
+        lines.append(" · ".join(blocked))
     if data.get("review_from"):
         prior = data.get("prior_usage", {})
         lines.append(f"仅恢复审查 · 原任务 {data['review_from']} · 原账本 {prior.get('tokens', 0)} tokens，"
@@ -274,6 +295,8 @@ def diagnose(data):
         lines.append("模型请求停止 · " + data["usage"]["stop"])
     if data.get("retry_from"):
         lines.append("仅重验，未审查或批准 · 原任务 " + data["retry_from"])
+    elif blocked and data.get("diff_sha256") == hashlib.sha256(b"").hexdigest():
+        lines.append(f"旧版补丁仅供诊断，见 round-{len(rounds)}/unapproved.diff")
     elif (rounds or data.get("unverified_tree")) and data.get("status") == "validation_failed":
         lines.append("用 /diff 查看未批准补丁，/retry focused 离线重验子项目" if data.get("node_scope")
                      else "用 /diff 查看未批准补丁，/retry focused 或 /retry full 离线重验")

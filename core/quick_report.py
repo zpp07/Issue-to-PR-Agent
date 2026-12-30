@@ -14,6 +14,8 @@ def result(folder):
 
 
 def last_result(root, report_only=False, diff=False):
+    from core.quick_recovery import blocked_candidate
+
     jobs = [p for p in root.glob("*/result.json") if re.fullmatch("[a-f0-9]{12}", p.parent.name)
             and p.resolve() == p and p.is_file()]
     if not jobs:
@@ -26,6 +28,8 @@ def last_result(root, report_only=False, diff=False):
             raise ValueError("暂无可打开的报告")
         return str(page)
     lines = [f"{folder.name} · {data['status']} · {data['issue']}"]
+    if blocked := blocked_candidate(data):
+        lines.append(" · ".join(blocked))
     if data.get("validation_state") == "no_candidate":
         lines.append("未生成候选补丁，未执行候选验证。")
     if data.get("validation_state") == "passed" and data.get("review_skipped"):
@@ -65,6 +69,8 @@ def acceptance_notes(data):
 
 
 def report(folder):
+    from core.quick_recovery import blocked_candidate, checked_bytes, diagnose
+
     data = result(folder)
     page = folder / "review.html"
     usage = data.get("usage", {})
@@ -73,7 +79,12 @@ def report(folder):
         ("耗时 / 秒", data.get("elapsed_seconds", "—")),
         ("Tokens", usage.get("tokens", "—")), ("未知用量", usage.get("unknown", "—")),
         ("估算 / 元", round(usage.get("estimated_rmb", 0), 5) if usage else "—")]
-    if data.get("validation_state") == "no_candidate":
+    blocked = blocked_candidate(data)
+    reverted = blocked and data.get("diff_sha256") == hashlib.sha256(b"").hexdigest()
+    if blocked:
+        items[0] = ("生成时状态", blocked[0])
+        items[1] = ("最后一轮验证", "仅对应旧补丁" if reverted else data["rounds"][-1]["level"])
+    elif data.get("validation_state") == "no_candidate":
         items[0] = ("生成时状态", "未生成候选补丁")
         items[1] = ("候选验证", "未执行")
     elif data.get("model_error"):
@@ -87,9 +98,15 @@ def report(folder):
             data.get("validation_state"), "未确认"))
         items[1] = ("当前补丁审查", "未执行 · 不可发布")
     cards = "".join(f"<div>{k}<strong>{escape(str(v))}</strong></div>" for k, v in items)
-    from core.quick_recovery import diagnose
     details = diagnose(data)
     sections = f"<div><strong>任务诊断</strong><pre>{escape(details)}</pre></div>" if details else ""
+    if blocked and not reverted and data.get("review_notes_sha256"):
+        try:
+            notes = checked_bytes(folder / "review-notes.txt", data["review_notes_sha256"]).decode("utf8")
+            sections += ("<div><strong>审查反馈 · 模型意见，需人工核对</strong><pre>"
+                         + escape(notes) + "</pre></div>")
+        except (ValueError, OSError):
+            sections += "<div>审查反馈缺失或摘要不匹配。</div>"
     if notes := acceptance_notes(data):
         sections += "<div><strong>验收清单</strong><pre>" + escape("\n".join(notes)) + "</pre></div>"
     if data["status"] == "awaiting_diff_approval":
@@ -127,7 +144,7 @@ def report(folder):
         if data.get("model_error"):
             message = "模型请求未完成。"
         sections += "<div>" + message + "未生成 candidate.patch。</div>"
-    if data.get("rounds") or data.get("unverified_tree"):
+    if not reverted and (data.get("rounds") or data.get("unverified_tree")):
         from core.quick_recovery import last_patch
         if not (folder / "candidate.patch").is_file():
             try:

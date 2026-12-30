@@ -448,7 +448,20 @@ def export_result(store, tid, result, root, out, summary, focused):
     if summary.get("patch"):
         summary["level"] = summary["rounds"][-1]["level"]
     if status != "awaiting_diff_approval":
-        if summary.get("validation_state") == "no_candidate":
+        from core.quick_recovery import blocked_candidate
+        if blocked := blocked_candidate(summary):
+            if result["diff_sha256"] == summary["rounds"][-1]["diff_sha256"]:
+                # Keep untrusted model text local and out of terminal/chat records.
+                from core.workflow import _digest
+                artifact = store.latest_artifact(tid, "review_report")
+                review = json.loads(artifact["content"])
+                if (_digest(review) == artifact["sha256"] and review.get("passed") is False
+                        and review.get("tests_exit_code") == 0 and review.get("issues")):
+                    notes = "\n\n".join(review["issues"])[:6000].encode("utf8")
+                    (out / "review-notes.txt").write_bytes(notes)
+                    summary["review_notes_sha256"] = hashlib.sha256(notes).hexdigest()
+            print(" · ".join(blocked), file=sys.stderr)
+        elif summary.get("validation_state") == "no_candidate":
             print(summary["stop_reason"], file=sys.stderr)
         elif summary.get("validation_state") == "passed":
             print("本地验证通过，当前补丁尚未审查，不能审批或发布。", file=sys.stderr)
