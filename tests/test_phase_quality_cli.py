@@ -78,12 +78,12 @@ def test_frozen_reproduction(tmp_path):
         image = "fixture"
         def run(self, path, argv, **kw):
             assert kw["read_only_workspace"]
-            assert (path / "test_issue2pr_frozen.py").read_bytes() == b"def test_a(): assert False"
+            assert (path / "test_issue2pr_frozen.py").read_bytes() == b"def test_a(): assert value == 2"
             marker = argv[-2]
-            return SandboxResult(1, marker + json.dumps(dict(cases=1,collected=1,failed=1,passed=0)),
+            return SandboxResult(1, marker + json.dumps(dict(cases=1,collected=1,failed=1,passed=0, failure=dict(phase="call", error="AssertionError",line=1,origin=True))),
                                  image_id=self.image)
     quality = Quality(tmp_path, {}, Environment("3.11", [], (".",), []), Runner(), "HEAD")
-    quality.freeze(root, b"def test_a(): assert False")
+    quality.freeze(root, b"def test_a(): assert value == 2")
     assert not (root / "test_issue2pr_frozen.py").exists()
     assert not candidate(root, "HEAD").diff
     assert quality.summary["repro_sha256"]

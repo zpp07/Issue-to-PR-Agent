@@ -1,0 +1,44 @@
+{
+  "arms": [
+    "tail",
+    "brief"
+  ],
+  "tasks": [
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/859@after-859",
+      "issue_sha256": "a75a67ab0c41b59ce0bf70dc45dfc680347fd8c05ff3d143a211d4768efcbb34",
+      "base_commit": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "protocol_sha256": "797a09091ba6380e0990ff76fb602f9def57736cf1a7a7a6938a37135c813467",
+      "evaluator_sha256": "36297bc34479065d794e8318d6619c418dd8d8a8cd959967cd7c1b7a5c3a0e2f",
+      "plan": "0078a6c31ea2b41d12c382facf46404d05d153dd562a018432ea28b9790b76a3",
+      "repro": "0b7f06e7a270da3f3e61db9a354542f31b837b460537fbd3677f78ee2d69460a",
+      "first_tree": "7f366b21308c774fd75e424efcc2cfd2933a14b6"
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/855@after-855",
+      "issue_sha256": "08d70965a3e4db79935512e6b5011e23a4b8be4e7b88903f361b622b07fcbd57",
+      "base_commit": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "protocol_sha256": "9796f427b1600b2feeda6173d2cd0aa26bc13d3ade02d6abfbb45bd12dc02b3f",
+      "evaluator_sha256": "972702d1beca0dedad5c07e8df16eee6a6ffa4184c451d7bda726e95a6b3e853",
+      "plan": "b647ae1d3a456fae07e99adc5655b98da4372a137758ca6379b2b29733f43635",
+      "repro": "0d116991183cfa4666e74a2be83428d8f2b550e9836293632c02bdce2ad94c9e",
+      "first_tree": "c7b833b853d1ffe3ebe1188921385b8014600313"
+    },
+    {
+      "issue": "https://github.com/mahmoud/boltons/issues/855@budget-855",
+      "issue_sha256": "08d70965a3e4db79935512e6b5011e23a4b8be4e7b88903f361b622b07fcbd57",
+      "base_commit": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "protocol_sha256": "8619c9ef45d777e9212f59607bcc70e5fdaea68875a751948c9295c746a3bf7f",
+      "evaluator_sha256": "972702d1beca0dedad5c07e8df16eee6a6ffa4184c451d7bda726e95a6b3e853",
+      "plan": "70765a16913f999f0f94ef46d137ac62a7bbe97bc5fbac1b4ee1d94cd0d3f680",
+      "repro": "fcfad7978c1e20e095204f8b802f78a18500e92892c999b2f557da06f1ca5170",
+      "first_tree": "37643c013732c5abdfd95183e183deb3c657df17"
+    }
+  ],
+  "versions": {
+    "before": "5da0c5b18de5cd0a3f90e39fca11059c72140fb1714359f073757e7feaab525d",
+    "after": "4a2d7912b2783d8793bdb0676bde20acf6df52ebf130b2aaf685d7adc9993bdf",
+    "budget": "a9daeaf71acce7be9724a07b950b52375118f6938a0408a397ebd1324da40e9f",
+    "revision": "561a9fdcde5a596bcfc17889a05f09a16018342feddc47eae75ea5b0b613e3bd"
+  }
+}

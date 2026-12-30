@@ -11,7 +11,7 @@ from core.client import _load_env, resolve_model
 
 def _probe(*command):
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=8, errors="replace")
+        result = subprocess.run(command, capture_output=True, text=True, timeout=3, errors="replace")
     except (OSError, subprocess.TimeoutExpired):
         return ""
     return result.stdout.strip() if result.returncode == 0 else ""
@@ -26,7 +26,8 @@ def diagnose(root):
     linux = _probe("docker", "info", "--format", "{{.OSType}}") == "linux"
     free = shutil.disk_usage(probe).free // 2**20
     key = bool(os.getenv("DEEPSEEK_API_KEY", "").strip())
-    github = bool(os.getenv("GITHUB_TOKEN", "").strip())
+    from core.quick_auth import source
+    github = source() != "anonymous"
     return {"python": sys.version.split()[0], "model": resolve_model(), "git": git,
             "docker_linux": linux, "output": str(root), "free_mib": free,
             "model_key_present": key, "github_token_present": github,
@@ -44,7 +45,7 @@ def render(info):
         line(info["free_mib"] >= 2048, f"输出盘可用 {info['free_mib']} MiB", "输出盘至少需 2048 MiB"),
         "输出目录 " + info["output"],
         line(info["model_key_present"], "已配置模型密钥", "修复需设置 DEEPSEEK_API_KEY"),
-        line(info["github_token_present"], "已配置 GitHub 凭据", "匿名访问，限流时可设置只读 GITHUB_TOKEN"),
+        line(info["github_token_present"], "已配置 GitHub 凭据", "匿名访问，限流时可设置只读 GITHUB_TOKEN 或用 /login session"),
         "可尝试 fix" if info["fix_ready"] else "可先用 scan 筛选公开 Issue",
         "未验证网络、凭据有效性、镜像依赖或 Docker 存储空间。"])
 

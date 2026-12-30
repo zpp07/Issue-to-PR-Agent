@@ -40,7 +40,7 @@ class Session:
             yield f"{sid}  {s['repo']} #{s['number'] or '-'}  {s['job'] or s['batch']}  {s['pending']}"
 
     def available(self):
-        return self.s["budget"] - sum(self.s[k].get("estimated_rmb", 0) for k in ("chat","repair"))
+        return self.s["budget"] - self.s.get("background", {}).get("reserve", 0) - sum(self.s[k].get("estimated_rmb", 0) for k in ("chat","repair"))
 
     def begin(self, action):
         if self.s["pending"] or any(self.s[k].get("unknown") for k in ("chat","repair")):
@@ -63,6 +63,8 @@ class Session:
             u = self.s[key]
             lines.append(f"{name} {u.get('calls',0)} 次 · {u.get('tokens',0)} tokens · "
                          f"估算 ¥{u.get('estimated_rmb',0):.5f} · 未知 {u.get('unknown',0)} 次")
+        if self.s.get("background"):
+            lines.append(f"后台任务 {self.s['background']['key']} 预留 ¥{self.s['background']['reserve']:.5f}")
         lines.append(f"会话余额估算 ¥{self.available():.5f} / {self.s['budget']} · 输入/输出 ¥2/8 每百万 tokens")
         if self.s["pending"]:
             lines.append("未结算 " + self.s["pending"])

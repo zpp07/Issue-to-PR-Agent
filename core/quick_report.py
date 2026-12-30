@@ -3,6 +3,7 @@ import hashlib
 import json
 from html import escape
 from pathlib import Path
+import re
 
 from core.audit import TaskStore
 from core.workflow import IssueToPRWorkflow, _digest
@@ -10,6 +11,37 @@ from core.workflow import IssueToPRWorkflow, _digest
 
 def result(folder):
     return json.loads((folder / "result.json").read_text(encoding="utf8"))
+
+
+def last_result(root, report_only=False, diff=False):
+    jobs = [p for p in root.glob("*/result.json") if re.fullmatch("[a-f0-9]{12}", p.parent.name)
+            and p.resolve() == p and p.is_file()]
+    if not jobs:
+        raise ValueError("暂无已结束的单题任务")
+    folder = max(jobs, key=lambda p: p.stat().st_mtime_ns).parent
+    data = result(folder)
+    page = folder / "review.html"
+    if report_only:
+        if not page.is_file() or page.resolve() != page:
+            raise ValueError("暂无可打开的报告")
+        return str(page)
+    lines = [f"{folder.name} · {data['status']} · {data['issue']}"]
+    if data.get("validation_state") == "no_candidate":
+        lines.append("未生成候选补丁，未执行候选验证。")
+    if data.get("validation_state") == "passed" and data.get("review_skipped"):
+        lines.append("本地验证通过，当前补丁未审查，不可审批或发布。")
+    if data.get("test_scope") == "focused":
+        lines.append("仅定向回归，未覆盖全仓")
+    if data.get("reason") or data.get("github_error"):
+        lines.append(data.get("reason") or data["github_error"])
+    patch = folder / "candidate.patch"
+    if data["status"] != "awaiting_diff_approval" or not patch.is_file():
+        lines.append("此任务未导出候选补丁。")
+    elif diff:
+        lines.append(evidence(folder, patch.name))
+    else:
+        lines.append(str(patch))
+    return "\n".join([*lines, str(page)])
 
 
 def evidence(folder, name):
@@ -30,8 +62,63 @@ def report(folder):
         ("耗时 / 秒", data.get("elapsed_seconds", "—")),
         ("Tokens", usage.get("tokens", "—")), ("未知用量", usage.get("unknown", "—")),
         ("估算 / 元", round(usage.get("estimated_rmb", 0), 5) if usage else "—")]
+    if data.get("validation_state") == "no_candidate":
+        items[0] = ("生成时状态", "未生成候选补丁")
+        items[1] = ("候选验证", "未执行")
+    elif data.get("model_error"):
+        items[0] = ("生成时状态", data["model_error"]["role"] + " 请求失败 · 不可发布")
+        if data["model_error"]["role"] == "Reviewer":
+            items[1] = ("Reviewer", "无有效结论")
+        elif data.get("review_skipped"):
+            items[1] = ("当前补丁审查", "未执行 · 不可发布")
+    elif data.get("review_skipped"):
+        items[0] = ("本地验证", {"passed": "通过", "failed": "未通过"}.get(
+            data.get("validation_state"), "未确认"))
+        items[1] = ("当前补丁审查", "未执行 · 不可发布")
     cards = "".join(f"<div>{k}<strong>{escape(str(v))}</strong></div>" for k, v in items)
-    sections = ""
+    from core.quick_recovery import diagnose
+    details = diagnose(data)
+    sections = f"<div><strong>任务诊断</strong><pre>{escape(details)}</pre></div>" if details else ""
+    if data.get("triage"):
+        from core.quick_triage import describe
+        sections += "<div><strong>源码定位与范围依据</strong><pre>" + escape(describe(data["triage"])) + "</pre></div>"
+    if data.get("repository_cache"):
+        source = "已核实远程 HEAD，复用本地 Git 对象" if data["repository_cache"] == "hit" else "全新浅克隆"
+        if data.get("base_commit"):
+            sections += f'<div>{source} · {escape(data["base_commit"])}</div>'
+    counts = data.get("baseline_verification", {}).get("junit")
+    if counts and data.get("status") == "baseline_passed":
+        sections += f'<div>定向基线通过 {int(counts["passed"])}/{int(counts["collected"])} 项。未调用模型。</div>'
+    if data.get("timings"):
+        rows = "".join(f"<li>{escape(row['step'])} · {row['seconds']:.1f} 秒</li>"
+                       for row in data["timings"])
+        sections += f"<details open><summary>预检与复现步骤耗时</summary><ol>{rows}</ol></details>"
+    if data.get("test_scope") == "focused" and data.get("environment"):
+        sections += "<div>仅定向回归，未覆盖全仓。<br>" + "<br>".join(
+            escape(p) for p in data["environment"]["tests"]) + "</div>"
+    if data.get("issue_source") in ("cache", "local_snapshot"):
+        sections += "<div>使用本地 Issue 快照，最新状态未核实。</div>"
+    if not details and (data.get("reason") or data.get("github_error")):
+        sections += "<div>" + escape(data.get("reason") or data["github_error"]) + "</div>"
+    if not (folder / "candidate.patch").is_file():
+        message = {"inspected": "仅完成静态检查，使用 --check 继续检查测试环境。",
+                   "collection_passed": f"仅收集了 {data.get('baseline_collected', 0)} 项测试，尚未执行修复。",
+                   "baseline_passed": "定向基线已通过，尚未执行修复。",
+                   "preflight_failed": "预检失败，请核对日志。", "invalid_reproduction": "未确认有效复现，已停止修复。"}.get(data["status"], "当前阶段没有可导出的候选。")
+        if data.get("model_error"):
+            message = "模型请求未完成。"
+        sections += "<div>" + message + "未生成 candidate.patch。</div>"
+    if data.get("rounds") or data.get("unverified_tree"):
+        from core.quick_recovery import last_patch
+        if not (folder / "candidate.patch").is_file():
+            try:
+                raw = last_patch(folder, data).decode("utf8")
+                sections += f"<details><summary>未批准候选 · 仅供诊断</summary><pre>{escape(raw[:50000])}</pre></details>"
+            except (OSError, ValueError, KeyError):
+                sections += "<div>未批准候选缺失或摘要不匹配</div>"
+    for name, title in [("collection.log", "测试收集"), ("baseline.log", "定向基线"), ("repro.log", "复现")]:
+        if (folder / name).is_file():
+            sections += f'<div><a href="{name}">查看{title}日志</a></div>'
     for name, title in [("candidate.patch", "候选变更"), ("tests.log", "公开验证"),
                         ("plan.json", "计划"), ("result.json", "运行记录")]:
         if not (folder / name).is_file():
@@ -69,9 +156,11 @@ def draft(folder):
     diff = evidence(folder, "candidate.patch")
     evidence(folder, "tests.log")
     files = [line[6:] for line in diff.splitlines() if line.startswith("+++ b/")]
+    scope = ("Focused checks only (not the entire suite): " + ", ".join(data["environment"]["tests"])
+             if data.get("test_scope") == "focused" else "Public checks")
     return (f"## Summary\n\nAddresses {repo}#{n}.\n\nChanged paths\n" +
             "\n".join("- " + f for f in files[:20]) +
-            f"\n\n## Verification\n\nPublic checks passed against base {data['base_commit']}.\n"
+            f"\n\n## Verification\n\n{scope} passed against base {data['base_commit']}.\n"
             f"Test report SHA-256: {data['test_report_sha256']}\n"
             f"Patch SHA-256: {data['diff_sha256']}\n\nAI-assisted change. Please review before merging.")
 

@@ -39,6 +39,40 @@ def test_urls(url):
     assert cli.issue_ref(URL + "#issuecomment-123") == ("sample/package", 17)
 
 
+def test_issue_snapshot_reusable_without_api(tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "clone_public_repository", checkout)
+    issue = dict(number=17, title="example", body=None, state="open", html_url=URL)
+    monkeypatch.setattr(cli.GitHubAPI, "get_issue", lambda *_: dict(issue, repository="sample/package", body=""))
+    args = ["fix", URL, "--inspect-only", "--output", str(tmp_path / "jobs")]
+    assert cli.main(args) == 0
+    first = next((tmp_path / "jobs").glob("*/result.json")).parent
+    snapshot = first / "issue.json"
+    assert json.loads((first / "result.json").read_bytes())["issue_sha256"] == hashlib.sha256(snapshot.read_bytes()).hexdigest()
+    monkeypatch.setattr(cli.GitHubAPI, "from_env", lambda: pytest.fail("unexpected API call"))
+    assert cli.main([*args, "--issue-json", str(snapshot)]) == 0
+    second, = {f.parent for f in (tmp_path / "jobs").glob("*/result.json")} - {first}
+    assert json.loads((second / "result.json").read_bytes())["issue_source"] == "local_snapshot"
+    assert (second / "issue.json").read_bytes() == snapshot.read_bytes()
+    raw = tmp_path / "raw.json"
+    raw.write_text(json.dumps(issue), encoding="utf-8-sig")
+    assert cli.read_issue_snapshot(raw, "sample/package", 17)["body"] == ""
+    for bad in [dict(number=18), dict(html_url=URL.replace("sample", "other")),
+                dict(repository="other/package"), dict(pull_request={}), dict(body=42), dict(title="")]:
+        raw.write_text(json.dumps({**issue, **bad}))
+        with pytest.raises(ValueError):
+            cli.read_issue_snapshot(raw, "sample/package", 17)
+
+
+def test_cli_retains_github_diagnostics(tmp_path, monkeypatch, capsys):
+    detail = "GitHub API GET 返回 HTTP 403，GitHub 配额耗尽，重置时间 12-20 22:01:53 +0800"
+    def denied(*args):
+        raise cli.GitHubError(detail)
+    monkeypatch.setattr(cli.GitHubAPI, "get_issue", denied)
+    assert cli.main(["fix", URL, "--check", "--output", str(tmp_path)]) == 1
+    assert detail in capsys.readouterr().err
+    assert json.loads(next(tmp_path.glob("*/result.json")).read_bytes())["github_error"] == detail
+
+
 def test_layout_and_limits(tmp_path):
     root = checkout("sample/package", tmp_path)
     (root / "src").mkdir()
@@ -116,6 +150,7 @@ def test_cli_real_product(tmp_path, monkeypatch, mode):
     def prepare(*args):
         assert mode != "inspect"
         return runner
+    monkeypatch.setattr(cli.quick_admission, "require_runtime", lambda paid: None)
     monkeypatch.setattr(cli, "prepare", prepare)
     expected = 3 if mode == "failed" else 2
     replies = iter([
@@ -134,7 +169,7 @@ def test_cli_real_product(tmp_path, monkeypatch, mode):
     monkeypatch.setattr("builtins.input", lambda prompt: "n")
     flags = {"decline": [], "inspect": ["--inspect-only"], "check": ["--check"]}.get(mode, ["--auto"])
     code = cli.main(["fix", URL, "--output", str(tmp_path), "--python", f"3.{sys.version_info.minor}", "--min-free-mib", "1", *flags])
-    out, = tmp_path.iterdir()
+    out, = (f.parent for f in tmp_path.glob("*/result.json"))
     result = json.loads((out / "result.json").read_text(encoding="utf-8"))
     assert not list(out.glob("checkout-*"))
     patch = out / "candidate.patch"

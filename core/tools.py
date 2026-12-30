@@ -267,6 +267,14 @@ TOOL_SCHEMAS = {
             },
         },
     },
+    "run_tests": {
+        "type": "function",
+        "function": {
+            "name": "run_tests",
+            "description": "按已确认的测试范围在只读 Docker 快照执行 pytest，自动包含新增测试。无需传文件或命令。",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+    },
     "run_command": {
         "type": "function",
         "function": {

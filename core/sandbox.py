@@ -131,7 +131,8 @@ class DockerSandbox:
 
     def run(self, workspace: str | Path, command: Sequence[str], *,
             workdir: str | Path | None = None, read_only_workspace: bool = False,
-            hidden_tests: str | Path | None = None, timeout: int | None = None) -> SandboxResult:
+            hidden_tests: str | Path | None = None, timeout: int | None = None,
+            on_line=None) -> SandboxResult:
         self.require_available()
         try:
             inspected = subprocess.run(
@@ -149,16 +150,14 @@ class DockerSandbox:
         )
         effective_timeout = timeout or self.limits.timeout
         try:
-            proc = subprocess.run(
-                argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                timeout=effective_timeout,
-            )
+            from core.quick_control import container_run
+            proc = container_run(argv, effective_timeout, on_line)
             output = (proc.stdout + proc.stderr) or "(无输出)"
             if len(output) > MAX_COMMAND_OUTPUT:
                 half = MAX_COMMAND_OUTPUT // 2
                 output = output[:half] + f"\n...[已截断，共 {len(output)} 字符]\n" + output[-half:]
             return SandboxResult(proc.returncode, output, image_id=image_id)
-        except subprocess.TimeoutExpired as exc:
+        except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
             try:
                 cleanup = subprocess.run(
                     [self.docker_binary, "rm", "-f", name], capture_output=True, timeout=10,
@@ -166,6 +165,11 @@ class DockerSandbox:
                 removed = cleanup.returncode == 0
             except (OSError, subprocess.TimeoutExpired):
                 removed = False
+            if isinstance(exc, KeyboardInterrupt):
+                if not removed:
+                    exc.container_name = name
+                    print(f"未确认容器清理，请检查 docker ps -a --filter name={name}", flush=True)
+                raise
             output = f"容器命令超时（>{effective_timeout}s）；容器={name}；清理确认={removed}"
             return SandboxResult(124, output, True, image_id)
 

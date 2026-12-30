@@ -1,0 +1,440 @@
+{
+  "image": "sha256:688081222e7d2a8aeb4bdcec04bd9fe1b58236f1f835fc850fba8284d5b45abc",
+  "model": "deepseek-flash",
+  "cases": {
+    "c0fec0de/anytree#269": {
+      "base": "2e0a1b956172654d75aff93277ce3d883355e0bf",
+      "url": "https://github.com/c0fec0de/anytree/issues/269",
+      "sha256": {
+        "issue.json": "ee81b75e2177b3ef9fd78b4ec24a82ff412a64a76e702b2125d78f9295fd6565",
+        "provided.py": "70ad6afb18e020c4a476f64a3de11ea5a640861a446697a32d5d7cc36d0caba2",
+        "accept.py": "285ca012ca25d0a8837f96bfee5b84d1672a2b13054e7852d9515fcde9acc193"
+      },
+      "public": [
+        "tests/test_resolver.py"
+      ],
+      "runs": {
+        "product": {
+          "status": "validation_failed",
+          "tokens": 111452,
+          "calls": 17,
+          "seconds": 53.032,
+          "estimated_rmb": 0.243298,
+          "rounds": [
+            {
+              "tree": "a8682638c6c14adefd5bb519a71330f2f3531f31",
+              "diff_sha256": "6f146391e518223d483dac00f7db237c987e6e2c13cd40f1e21e38035d59bca1",
+              "public_exit": 0,
+              "repro_exit": 1,
+              "collected": 42,
+              "failed": 0
+            }
+          ],
+          "source_only_diagnostic": {
+            "public": [
+              0,
+              10,
+              10
+            ],
+            "tree": "a8682638c6c14adefd5bb519a71330f2f3531f31",
+            "provided": [
+              1,
+              0,
+              1
+            ],
+            "accept": [
+              1,
+              3,
+              7
+            ]
+          }
+        },
+        "repeat": {
+          "status": "validation_failed",
+          "tokens": 123614,
+          "calls": 17,
+          "seconds": 95.0,
+          "estimated_rmb": 0.298942,
+          "rounds": [
+            {
+              "tree": "f165d863f7a6f6020b14b584532039c5e711946d",
+              "diff_sha256": "b30cd0b69d15a494cd67a981adf23d4511baee4b1ba9e19de23297a097a39807",
+              "public_exit": 1,
+              "repro_exit": 0,
+              "collected": 52,
+              "failed": 2
+            },
+            {
+              "tree": "0156f244608ebed45e4dbd9611f0ef314053c472",
+              "diff_sha256": "0ba362d128791d5f20902dbfd86e9fd8814241296ce459215d4ebaebb1a3a326",
+              "public_exit": 1,
+              "repro_exit": 0,
+              "collected": 52,
+              "failed": 1
+            }
+          ],
+          "source_only_diagnostic": {
+            "public": [
+              0,
+              10,
+              10
+            ],
+            "tree": "72d1dbf4ff1afb4e25fe73e09340ab6bc5d57ff3",
+            "provided": [
+              0,
+              1,
+              1
+            ],
+            "accept": [
+              0,
+              7,
+              7
+            ]
+          }
+        },
+        "claude": {
+          "status": "local_patch",
+          "tokens": 31204,
+          "turns": 6,
+          "usage": {
+            "input_tokens": 8851,
+            "output_tokens": 1233,
+            "cache_read_input_tokens": 21120,
+            "cache_creation_input_tokens": 0
+          },
+          "seconds": 26.938,
+          "diff_sha256": "1b40bb86df9c56a7649b896db3d9dd5f56330e6acb24a1da97bcf1b2bc26406d",
+          "verification_calls": 1,
+          "checks": {
+            "public": [
+              0,
+              10,
+              10
+            ],
+            "tree": "21d72e0ffa59c9d8ed53900364306dd8ce8151ce",
+            "provided": [
+              0,
+              1,
+              1
+            ],
+            "accept": [
+              0,
+              7,
+              7
+            ]
+          }
+        }
+      },
+      "base_checks": {
+        "public": [
+          0,
+          10,
+          10
+        ],
+        "tree": "f54c043868ab776b40accc3249fdd9de3cb4b932",
+        "provided": [
+          1,
+          0,
+          1
+        ],
+        "accept": [
+          1,
+          2,
+          7
+        ]
+      }
+    },
+    "mahmoud/boltons#859": {
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "url": "https://github.com/mahmoud/boltons/issues/859",
+      "sha256": {
+        "issue.json": "a75a67ab0c41b59ce0bf70dc45dfc680347fd8c05ff3d143a211d4768efcbb34",
+        "provided.py": "92c89ab7cd8fcf532e98a21b3c90caa83333460b3a06748cc61c189292b2bab9",
+        "accept.py": "d2fd1922c2bb3811c33cd4dc440c79d5b3b9ebc04f478dc24ee8910347884eb5"
+      },
+      "public": [
+        "tests"
+      ],
+      "runs": {
+        "product": {
+          "status": "validation_failed",
+          "tokens": 103257,
+          "calls": 15,
+          "seconds": 33.468,
+          "estimated_rmb": 0.224346,
+          "rounds": []
+        },
+        "repeat": {
+          "status": "validation_failed",
+          "tokens": 96714,
+          "calls": 15,
+          "seconds": 31.141,
+          "estimated_rmb": 0.208794,
+          "rounds": []
+        },
+        "claude": {
+          "status": "local_patch",
+          "tokens": 48534,
+          "turns": 4,
+          "usage": {
+            "input_tokens": 15058,
+            "output_tokens": 708,
+            "cache_read_input_tokens": 32768,
+            "cache_creation_input_tokens": 0
+          },
+          "seconds": 22.421,
+          "diff_sha256": "1cd3e949636f8ff1a12c16341b7b25d46e678883871264110c60f84238c5a102",
+          "verification_calls": 1,
+          "checks": {
+            "public": [
+              0,
+              621,
+              621
+            ],
+            "tree": "0ad71c16d4b8cfbd5e0ff3fb983c94791484c0a7",
+            "provided": [
+              0,
+              1,
+              1
+            ],
+            "accept": [
+              0,
+              3,
+              3
+            ]
+          }
+        }
+      },
+      "base_checks": {
+        "public": [
+          0,
+          621,
+          621
+        ],
+        "tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "provided": [
+          1,
+          0,
+          1
+        ],
+        "accept": [
+          1,
+          1,
+          3
+        ]
+      }
+    },
+    "mahmoud/boltons#855": {
+      "base": "d31d821d56c8f7756af9c30a864077f2e5855321",
+      "url": "https://github.com/mahmoud/boltons/issues/855",
+      "sha256": {
+        "issue.json": "08d70965a3e4db79935512e6b5011e23a4b8be4e7b88903f361b622b07fcbd57",
+        "provided.py": "f7d3d27d45d0ef95adbf810eaaae03e38fb08dfde48352352bb77183510044bb",
+        "accept.py": "26c4a188732b9ff7f76d74e3a473889c61c990f1ad7b2d5fe09ebf7d3ed6ad26"
+      },
+      "public": [
+        "tests"
+      ],
+      "runs": {
+        "product": {
+          "status": "awaiting_diff_approval",
+          "tokens": 98391,
+          "calls": 16,
+          "seconds": 62.61,
+          "estimated_rmb": 0.218358,
+          "rounds": [
+            {
+              "tree": "8c7a222531cdbc19b84a7adef71a62eaa39c1ccf",
+              "diff_sha256": "e5b2a18a01cbef3cfeb189d7c0ce05146032e7bff8f7e87cdcf365d43b4471d9",
+              "public_exit": 0,
+              "repro_exit": 0,
+              "collected": 52,
+              "failed": 0
+            }
+          ],
+          "checks": {
+            "public": [
+              0,
+              621,
+              621
+            ],
+            "tree": "44f4629191bcbd4f8cc8a3714c991397ad0cc630",
+            "provided": [
+              0,
+              1,
+              1
+            ],
+            "accept": [
+              0,
+              4,
+              4
+            ]
+          }
+        },
+        "repeat": {
+          "status": "awaiting_diff_approval",
+          "tokens": 128620,
+          "calls": 20,
+          "seconds": 97.797,
+          "estimated_rmb": 0.291476,
+          "rounds": [
+            {
+              "tree": "6f151eb83184d588063b0de596cf0dd79c8c3015",
+              "diff_sha256": "460e9847180405411c4fc634d6f85a9f4e6cce5860b0d27508f090444b38fb68",
+              "public_exit": 1,
+              "repro_exit": 0,
+              "collected": 53,
+              "failed": 1
+            },
+            {
+              "tree": "5636305cece0789be58bd4cef124975c7a791a1e",
+              "diff_sha256": "eee9a9137fbc21f3e9f8621769a60250f67891db2c12d38d4101bb72f8eadb0d",
+              "public_exit": 0,
+              "repro_exit": 0,
+              "collected": 53,
+              "failed": 0
+            }
+          ],
+          "checks": {
+            "public": [
+              0,
+              621,
+              621
+            ],
+            "tree": "7a0711076d13e8f39630ad9de81063da1ac7eb01",
+            "provided": [
+              0,
+              1,
+              1
+            ],
+            "accept": [
+              0,
+              4,
+              4
+            ]
+          }
+        },
+        "claude": {
+          "status": "local_patch",
+          "tokens": 50446,
+          "turns": 6,
+          "usage": {
+            "input_tokens": 10080,
+            "output_tokens": 4398,
+            "cache_read_input_tokens": 35968,
+            "cache_creation_input_tokens": 0
+          },
+          "seconds": 38.719,
+          "diff_sha256": "f5830e108d2af155a6e269c278e5dc5269e98e06fedbd34e085a0c0598202b63",
+          "verification_calls": 1,
+          "checks": {
+            "public": [
+              0,
+              621,
+              621
+            ],
+            "tree": "86d1deeb8218697bc36a8d0f124829821d5e6aca",
+            "provided": [
+              0,
+              1,
+              1
+            ],
+            "accept": [
+              0,
+              4,
+              4
+            ]
+          }
+        }
+      },
+      "base_checks": {
+        "public": [
+          0,
+          621,
+          621
+        ],
+        "tree": "79056f123f91a4459335b986b33cc5c9459364f5",
+        "provided": [
+          1,
+          0,
+          1
+        ],
+        "accept": [
+          1,
+          1,
+          4
+        ]
+      }
+    }
+  },
+  "mutations": {
+    "after": {
+      "checks": {
+        "correct": 0,
+        "wrong": 0,
+        "unsigned": 0,
+        "suffix": 0
+      },
+      "repro_sha256": "0d116991183cfa4666e74a2be83428d8f2b550e9836293632c02bdce2ad94c9e",
+      "warnings": [
+        "第 5 行可仅凭前缀或后缀通过，请核对主体内容。"
+      ],
+      "source_id": "43db5f19f06a"
+    },
+    "budget": {
+      "checks": {
+        "correct": 1,
+        "wrong": 1,
+        "unsigned": 1,
+        "suffix": 1
+      },
+      "repro_sha256": "fcfad7978c1e20e095204f8b802f78a18500e92892c999b2f557da06f1ca5170",
+      "warnings": [
+        "第 5 行用长数字常量判等，请用独立计算核对期望值。"
+      ],
+      "source_id": "7d96137c4498",
+      "expected": "148701690847778325902462205945094204536607042353167471281897382658457397224109397177531536649955864561818291592047578880000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000Y"
+    },
+    "provided": {
+      "checks": {
+        "correct": 0,
+        "wrong": 1,
+        "unsigned": 0,
+        "suffix": 1
+      },
+      "repro_sha256": "f7d3d27d45d0ef95adbf810eaaae03e38fb08dfde48352352bb77183510044bb"
+    },
+    "signed": {
+      "checks": {
+        "correct": 0,
+        "wrong": 1,
+        "unsigned": 1,
+        "suffix": 1
+      },
+      "repro_sha256": "5d27452ffc2a45451032c1eff2bcac24e78828ab6cf370839aa0f6e503371268"
+    }
+  },
+  "draft": {
+    "url": "https://github.com/c0fec0de/anytree/pull/297",
+    "head": "87eeb354c6440d806e36d24cf7d8b76495e2dff8",
+    "patch_sha256": "4d9aa70d24d3b2d1e5a1b6908991de0f448e67293203d9b981558c72f385a82e",
+    "checks": {
+      "public": [
+        0,
+        11,
+        11
+      ],
+      "tree": "0d4541940126402090ac63caa1ab909cc2087e52",
+      "provided": [
+        0,
+        1,
+        1
+      ],
+      "accept": [
+        0,
+        7,
+        7
+      ]
+    }
+  }
+}

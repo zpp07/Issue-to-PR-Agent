@@ -56,18 +56,30 @@ issue2pr scan mahmoud/boltons
 
 `/analyze all` 搜索提及这些 Issue 的 PR，并查找贡献指南。搜索可能遗漏关联，限流时可用 `/list` 查看已保存的候选。配置模型后，还可以直接问「比较这三个问题的复现难度，先不要改代码」。
 
+**0.9 预览版**　输入 `/recommend` 筛选本仓库任务，`/criteria` 查看验收项，`/estimate` 查看成本依据。支持 Python 以及显式配置可信镜像的 [Node 子项目](docs/SMART_CLI.md#node)。
+
+**已有 Issue 链接？** 输入 `/go 链接` 开始无模型预检，`/wait` 等待完成，`/explore` 查看相关源码和建议测试。GitHub 限流时可用 `/quota`、`/login session` 或 `/import 题面.json`。[智能预检与费用控制](docs/SMART_CLI.md)
+
 **选好后再修。** 启动 Docker Linux 引擎，在本地环境配置 `DEEPSEEK_API_KEY`。只处理有权发送给模型的代码。自然语言对话和生成补丁会产生模型费用。
 
 ```text
 /budget 2
 /fix @2
+/jobs
+/wait
 /diff
 /test
 /cost
 /report
 ```
 
-终端会在修复前要求确认。`/budget 2` 设置会话的人民币估算停止阈值，实际账单取决于服务商。修复结束后，打开 `.local/issue2pr/<运行编号>/review.html` 查看记录。只有通过验证和审查的候选才会导出 `candidate.patch`。
+在交互终端里，`/check @2` 可先免费检查测试收集。单题预检和确认后的修复在后台执行，期间可以继续对话。`/jobs` 查看进度，`/wait` 等待结果，`/cancel` 请求取消。
+
+有定向配置时可先用 `/check focused`。同题修复默认沿用本会话最近成功预检的范围，`/fix full` 切回仓库默认范围。任务中断后，用 `/diagnose` 查原因、`/diff` 看留存的候选。用 [`/retry focused` 或 `/retry full`](docs/QUICK_FIX.md#修复中止后检查并重验原补丁) 仅在本机重验，不消耗模型额度，也不会批准补丁。
+
+**测试已过，模型却超时了？** 对已验证的 Python 候选，可用 [`/review` 单独恢复审查](docs/QUICK_FIX.md#单独恢复审查)。从原始提交重建同一份补丁，重新核对 Docker 测试后仅请求 Reviewer。原任务保留，未确认用量单列，后续审批仍由你决定。
+
+终端会在修复前要求确认。`/budget 2` 设置会话的人民币估算停止阈值，后台修复预留剩余额度的 90%，结束后按用量记录结算。实际账单取决于服务商。修复结束后，打开 `.local/issue2pr/<运行编号>/review.html` 查看记录。只有通过验证和审查的候选才会导出 `candidate.patch`。
 
 <details>
 <summary><strong>已有 Issue 链接？用一条命令复现并修复</strong></summary>
@@ -105,6 +117,12 @@ python service_http.py --open --fake-publisher
 <a id="evaluation"></a>
 
 ## 补丁真的修好了吗？
+
+**[Agent 写错了测试怎么办？](benchmark/reports/oracle_revision/README.md)**　boltons #855 的复现用例凭空补了 269 个零。查看系统如何在冻结前发现问题，以及为什么五题中只有两题最终进入人工审批。附[可离线复算的记录](benchmark/reports/oracle_revision/records.json)。
+
+**[从失败候选到上游 Draft PR](benchmark/reports/tool_trial/README.md)**　anytree 的修改通过 7 项独立用例，却被 Agent 自己写的测试拦下。查看[修订后的上游草稿 #297](https://github.com/c0fec0de/anytree/pull/297)、三题 Claude Code 工具对照和 16 次断言验证。
+
+**[一次失败补丁复盘](benchmark/reports/quick_revision/README.md)**　boltons #859 的修订通过了 3 项独立用例和 621 项原仓回归，Reviewer 仍发现死代码并拒绝交付。复盘包含五题预算对照、三组固定补丁回放和可离线复算的记录。
 
 在 [Nebius SWE-rebench](https://huggingface.co/datasets/nebius/SWE-rebench) 的 `default/test` 中选取 **27 个仓库各 1 题**，用冻结的产品工作流生成候选，再由独立评分器运行目标测试和回归测试。这是项目历史样本的结果，不代表官方排行榜或当前版本重跑成绩。
 

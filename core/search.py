@@ -20,7 +20,7 @@ from typing import Iterable, Sequence
 
 TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|[\u4e00-\u9fff]")
 CAMEL_RE = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
-SUPPORTED_SUFFIXES = {".py", ".md", ".rst", ".txt", ".toml", ".yaml", ".yml", ".json"}
+SUPPORTED_SUFFIXES = {".ts", ".js", ".mts", ".cts", ".mjs", ".cjs", ".py", ".md", ".rst", ".txt", ".toml", ".yaml", ".yml", ".json"}
 IGNORED_DIRS = {
     ".git", ".hg", ".svn", ".venv", "venv", "node_modules", "__pycache__",
     ".pytest_cache", ".mypy_cache", ".ruff_cache", "dist", "build", ".local",

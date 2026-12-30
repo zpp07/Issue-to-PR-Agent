@@ -11,7 +11,7 @@ import re
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
-from urllib.request import Request, build_opener
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from core.candidate import candidate, committed_diff, git_run as _git
 
@@ -22,6 +22,8 @@ BRANCH_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$")
 
 class GitHubError(RuntimeError):
     """GitHub or publication operation failed without exposing credentials."""
+
+    temporary = False
 
 
 def validate_repository(repository: str) -> str:
@@ -78,11 +80,16 @@ def repository_from_remote(remote_url: str) -> str:
     return validate_repository(parsed.path.strip("/"))
 
 
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
 class GitHubAPI:
     def __init__(self, token: str | None = None, *, api_url: str = "https://api.github.com", opener=None):
         self._token = token
         self.api_url = api_url.rstrip("/")
-        self._opener = opener or build_opener()
+        self._opener = opener or build_opener(_NoRedirect())
 
     @classmethod
     def from_env(cls) -> "GitHubAPI":
@@ -138,9 +145,14 @@ class GitHubAPI:
                     message += f"，请等待 {delay} 秒"
                 if not self._token:
                     message += "，当前为匿名访问，可配置只读 GITHUB_TOKEN"
-            raise GitHubError(message) from exc
+            error = GitHubError(message)
+            error.temporary = (exc.code == 429 or exc.code in (502, 503, 504)
+                               or (exc.code == 403 and info.get("X-RateLimit-Remaining") == "0"))
+            raise error from exc
         except (URLError, TimeoutError, json.JSONDecodeError) as exc:
-            raise GitHubError(f"GitHub API {method} {path} 调用失败：{type(exc).__name__}") from exc
+            error = GitHubError(f"GitHub API {method} {path} 调用失败：{type(exc).__name__}")
+            error.temporary = isinstance(exc, (URLError, TimeoutError))
+            raise error from exc
 
     def get_issue(self, repository: str, number: int) -> dict[str, Any]:
         repository = validate_repository(repository)
@@ -148,7 +160,7 @@ class GitHubAPI:
             raise ValueError("issue number 必须为正整数")
         result = self._request("GET", f"/repos/{repository}/issues/{int(number)}")
         if "pull_request" in result:
-            raise ValueError("给定编号是 Pull Request，不是 Issue")
+            raise ValueError("给定编号是 Pull Request，不是 Issue。用 /issues 3 筛选开放问题")
         return self._issue(repository, result)
 
     @staticmethod

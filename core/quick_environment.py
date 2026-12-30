@@ -154,7 +154,7 @@ def preflight(sandbox: DockerSandbox, root: Path, env: Environment, output: Path
     probe = ("import sys,os; assert '%d.%d'%sys.version_info[:2]==" + repr(env.python)
              + "; os.environ['PYTEST_DISABLE_PLUGIN_AUTOLOAD']='1'; "
              "os.environ.pop('PYTEST_ADDOPTS',None); import pytest\n"
-             "class Count:\n def pytest_collection_finish(self,session): self.n=len(session.items)\n"
+             "class Count:\n n=0\n def pytest_collection_finish(self,session): self.n=len(session.items)\n"
              "c=Count(); code=pytest.main(sys.argv[1:], plugins=[c]); "
              "print('ISSUE2PR_COUNT',c.n); sys.exit(code)")
     result = sandbox.run(root, ["python", "-I", "-B", "-c", probe, "--collect-only", "-q",
@@ -162,9 +162,14 @@ def preflight(sandbox: DockerSandbox, root: Path, env: Environment, output: Path
                                 "pythonpath=" + " ".join(env.pythonpath), *env.tests],
                          read_only_workspace=True)
     (output / "collection.log").write_text(result.output, encoding="utf-8")
+    if result.timed_out or result.exit_code == 124:
+        raise RuntimeError("Docker 收集测试超时，未调用模型。请查看 collection.log，"
+                           "可用 --test-timeout 300 调整时限（最多 900 秒）")
     if result.exit_code:
+        missing = re.search(r"ModuleNotFoundError: No module named '([A-Za-z0-9_.]{1,120})'", result.output)
+        hint = f"未找到模块 {missing[1]}。" if missing else ""
         raise RuntimeError(f"pytest 收集失败（退出码 {result.exit_code}），未调用模型。"
-                           "请查看 collection.log，缺依赖时使用含依赖的可信 --image")
+                           f"{hint}请查看 collection.log，缺依赖时使用含依赖的可信 --image")
     matches = re.findall(r"^ISSUE2PR_COUNT (\d+)$", result.output, re.M)
     if len(matches) != 1 or int(matches[0]) <= 0:
         raise RuntimeError("无法确认基线测试数量")

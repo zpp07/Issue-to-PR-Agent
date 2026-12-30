@@ -13,7 +13,7 @@ from core.candidate import candidate, git_run, plan_paths
 from core.github import GitHubAPI
 from core.policy import CommandPolicy
 from core.search import build_code_search
-from core.tools import build_tool_registry, make_executor
+from core.tools import ToolResult, build_tool_registry, make_executor
 from core.usage import Usage
 from core.sandbox import DockerUnavailable
 from core.verification import verify_public
@@ -26,21 +26,25 @@ SEARCH_CODER_TOOLS = build_tool_registry(
     "progress_decision",
 )
 SEARCH_REVIEWER_TOOLS = build_tool_registry("search_code", "read_file", "read_symbol", "review_finish")
-PLANNER_PROMPT = """你是 Python 项目的变更规划员。先阅读与 issue 相关的文件，
-优先使用 search_code 找到符号、调用方、测试和文档契约，再用 read_file 精读证据。
-只做计划，绝不修改代码或运行命令。最后必须调用 plan_finish，给出：目标、可能受影响
+PLANNER_RULES = """只做计划，绝不修改代码或运行命令。最后必须调用 plan_finish，给出：目标、可能受影响
 文件、可验证的步骤、风险和拟执行的 argv 命令。允许命令只限于：
 ["python", "-m", "pytest", "-q"]、["pytest", "-q"]、["ruff", "check", "."]、
 ["git", "status"]、["git", "diff"]。绝不能运行 python 文件、shell、网络或写 Git 命令。
 affected_files 每项必须是一个确切的工作区相对文件路径。新增文件也要写出完整文件名，
 不要填写目录、通配符或带括号说明的占位项。对新增文件的说明写在 steps 或 risks。
 不确定的文件或风险应明确写出，不要编造。"""
+PLANNER_PROMPT = """你是 Python 项目的变更规划员。先阅读与 issue 相关的文件，
+优先使用 search_code 找到符号、调用方、测试和文档契约，再用 read_file 精读证据。
+""" + PLANNER_RULES
+SHORT_PLANNER_PROMPT = """你是 Python 项目的变更规划员。核对已给出的基线函数和冻结复现，
+证据充分直接 plan_finish。需要补充时按行或符号精读。每个步骤只写一句。
+""" + PLANNER_RULES
 
 # This is a limit on browser-visible progress events, not on audit/status events.
 MAX_PROGRESS_EVENTS_PER_TASK = 2000
 _PUBLIC_ACTIONS = {
     "search_code", "read_file", "read_symbol", "write_file", "replace_text",
-    "run_command", "finish", "review_finish", "plan_finish", "progress_decision",
+    "run_command", "run_tests", "finish", "review_finish", "plan_finish", "progress_decision",
     "no_progress_intervention", "controller_finish", "candidate_patch_missing",
     "llm_error", "text", "agent_exit",
 }
@@ -49,6 +53,17 @@ _PUBLIC_EXIT_REASONS = {
     "llm_error", "max_tokens", "max_cost", "free_text", "no_progress",
     "verified_patch", "finish", "max_steps_unverified_patch", "max_steps_no_patch",
 }
+
+
+def review_prompt_evidence(patch, code, output, evidence):
+    summary = {key: evidence[key] for key in (
+        "snapshot_sha256", "snapshot_unchanged", "junit", "runner_image_id", "selected_paths"
+    ) if key in evidence}
+    if "preparation" in evidence:
+        summary["preparation_exit_code"] = evidence["preparation"]["exit_code"]
+    return (f"候选 Git tree: {patch.tree}\n完整候选 Diff:\n{patch.diff}\n\n"
+            f"公开验证退出码: {code}\n证据: {json.dumps(summary, ensure_ascii=False)}\n"
+            f"{evidence_excerpt(output, 2_000)}")
 
 
 def _public_agent_event(record: dict[str, Any]) -> dict[str, Any]:
@@ -95,6 +110,10 @@ def _public_agent_event(record: dict[str, Any]) -> dict[str, Any]:
 
 class PlanningUnavailable(RuntimeError):
     """The task/worktree exists, but the LLM plan can safely be retried later."""
+
+
+class ShortPlanIncomplete(PlanningUnavailable):
+    """A bounded investigation ended without a submission or policy rejection."""
 
 
 def _validate_plan(plan: Any) -> dict[str, Any]:
@@ -180,7 +199,8 @@ class IssueToPRService:
         })
         return context, plan, plan_hash, issue
 
-    def plan_existing(self, task_id: str, *, validate_scope=None) -> tuple[dict[str, Any], str]:
+    def plan_existing(self, task_id: str, *, validate_scope=None, node=False,
+                      planner_hint="", planner_steps=12) -> tuple[dict[str, Any], str]:
         task = self.workflow.store.task(task_id)
         if task["status"] not in {"created", "plan_rejected", "planning_failed"}:
             raise RuntimeError(f"任务状态 {task['status']} 不能重新生成计划")
@@ -193,11 +213,13 @@ class IssueToPRService:
                 validate_scope(plan)
 
         result, _ = run_agent(
-            self.client, PLANNER_PROMPT, PLANNER_TOOLS,
-            self._task_with_memory(task_id, task["issue"]), model=self.model,
+            self.client, (PLANNER_PROMPT.replace("Python 项目", "Node 项目").split("允许命令")[0] +
+                          "allowed_commands 必须为空列表，验证由外部沙箱执行。affected_files 只列出已存在的源码路径。"
+                          if node else SHORT_PLANNER_PROMPT if planner_hint else PLANNER_PROMPT), PLANNER_TOOLS,
+            self._task_with_memory(task_id, task["issue"]) + planner_hint, model=self.model,
             execute_tool=make_executor(
                 task["workspace_path"], code_search=build_code_search(task["workspace_path"]),
-            ), max_steps=12,
+            ), max_steps=4 if planner_hint else planner_steps,
             final_step_prompt=(
                 "调查时间已结束。现在必须调用 plan_finish 提交五字段计划：goal、"
                 "affected_files、steps、risks、allowed_commands。证据不足时在 risks 中"
@@ -235,6 +257,9 @@ class IssueToPRService:
                           f"已用 {steps_used} 步）")
             else:
                 detail = f"Planner 提交的计划无效：{exc}"
+            if (planner_hint and not rejected_plan and exit_reason in
+                    ("max_steps_no_patch", "free_text")):
+                raise ShortPlanIncomplete(detail) from exc
             raise PlanningUnavailable(
                 f"{detail}。请重试现有任务，不要重新创建任务。"
             ) from exc
@@ -253,6 +278,16 @@ class IssueToPRService:
         if workspace not in target.parents or not target.is_file():
             raise ValueError("target_file 必须是任务工作区内的现有文件")
         command_runner = sandbox.command_runner(workspace) if sandbox else None
+        quick = profile.get("quick") if profile else None
+        pytest_commands = (["python", "-m", "pytest", "-q"], ["pytest", "-q"])
+        if quick and sandbox:
+            default_runner = command_runner
+
+            def command_runner(argv, **kwargs):
+                if argv in pytest_commands:
+                    return quick.run_tests(workspace)
+                return default_runner(argv, **kwargs)
+
         code_search = build_code_search(workspace)
         executor = self.workflow.executor_for(
             task_id, workspace, command_runner=command_runner, code_search=code_search,
@@ -279,32 +314,58 @@ class IssueToPRService:
             })
             if "preparation" in profile:
                 verification_options["preparation"] = profile["preparation"]
+        if quick and getattr(quick, "node", None):
+            verification_options["node"] = quick.node
         tested = None
         tested_paths = test_paths
         approved_plan = self.workflow.store.latest_artifact(task_id, "plan")
         task_text = self._task_with_memory(task_id, task["issue"])
         task_text += (f"\n\n当前已批准计划（SHA-256: {approved_plan['sha256']}）:\n"
                       + approved_plan["content"])
+        if quick and quick.summary.get("handoff"):
+            handoff = quick.summary["handoff"]
+            if (handoff["base"] != task["base_commit"] or handoff["plan_sha256"] != approved_plan["sha256"]
+                    or handoff["repro"] != quick.summary.get("repro_sha256")):
+                raise ValueError("定位证据与已批准计划或基线不一致")
+            task_text += ("\n规划阶段已核实的基线位置（仅作参考，不扩大权限；修改后按需重读）。"
+                          "优先精读相关行或符号，不重复搜索。\n" +
+                          json.dumps(handoff, ensure_ascii=False, separators=(",", ":")))
+
+        coder_tools = SEARCH_CODER_TOOLS
+        if quick and sandbox:
+            approved_commands = json.loads(approved_plan["content"])["allowed_commands"]
+            test_argv = next((cmd for cmd in pytest_commands if cmd in approved_commands), None)
+            if test_argv:
+                restricted = executor
+                coder_tools = build_tool_registry(*SEARCH_CODER_TOOLS.tool_names, "run_tests")
+                task_text += "\n测试优先调用 run_tests({})，仅运行配置范围和新增测试，不要自行拼接命令。"
+                if quick.repro:
+                    task_text += "公开测试通过后该工具还会运行冻结复现，请核对实际失败的断言。"
+
+                def executor(name, args):
+                    if name == "run_tests":
+                        if args != {}:
+                            return ToolResult("run_tests 不接受路径、命令或其他参数", "rejected")
+                        return restricted("run_command", {"argv": test_argv})
+                    return restricted(name, args)
 
         def review_evidence():
             nonlocal tested, tested_paths
             patch = candidate(workspace, task["base_commit"])
             tested_paths = test_paths
             if profile and sandbox is not None and profile.get("include_new_test_modules"):
-                added = git_run(workspace, ["diff", "--name-only", "--no-renames", "--diff-filter=A", "-z",
-                                            task["base_commit"], patch.tree]).stdout.split("\0")
-                new_tests = []
-                for path in added:
-                    name = Path(path).name
-                    if (name.endswith(".py") and (name.startswith("test_") or name.endswith("_test.py"))
-                            and not path.startswith("-") and "::" not in path):
-                        if not any(path.startswith(p.rstrip("/") + "/") for p in test_paths):
-                            new_tests.append(path)
-                tested_paths = [*test_paths, *new_tests]
-            code, output, evidence = verify_public(
-                workspace, tested_paths, sandbox, base_commit=task["base_commit"], expected_tree=patch.tree,
-                **verification_options,
-            )
+                from core.quick_recovery import selected_tests
+                tested_paths = selected_tests(workspace, task["base_commit"], patch, test_paths)
+            if quick:
+                with quick.progress(f"第 {len(quick.summary['rounds']) + 1} 轮公开验证") as progress:
+                    code, output, evidence = verify_public(
+                        workspace, tested_paths, sandbox, base_commit=task["base_commit"], expected_tree=patch.tree,
+                        progress=progress, expected_python=quick.env.python, **verification_options)
+            else:
+                code, output, evidence = verify_public(
+                    workspace, tested_paths, sandbox, base_commit=task["base_commit"], expected_tree=patch.tree,
+                    **verification_options,
+                )
             if profile and profile.get("checkpoint"):
                 code, output = profile["checkpoint"](workspace, patch, code, output, evidence)
             tested = (patch, code, output, evidence)
@@ -312,36 +373,40 @@ class IssueToPRService:
                 "tree": patch.tree, "diff_sha256": _digest(patch.diff),
                 "test_report_sha256": _digest(output), "exit_code": code,
             })
-            summary = {key: evidence[key] for key in (
-                "snapshot_sha256", "snapshot_unchanged", "junit", "runner_image_id", "selected_paths"
-            ) if key in evidence}
-            if "preparation" in evidence:
-                summary["preparation_exit_code"] = evidence["preparation"]["exit_code"]
-            return (f"候选 Git tree: {patch.tree}\n完整候选 Diff:\n{patch.diff}\n\n"
-                    f"公开验证退出码: {code}\n证据: {json.dumps(summary, ensure_ascii=False)}\n"
-                    f"{evidence_excerpt(output, 2_000)}")
+            return review_prompt_evidence(patch, code, output, evidence)
 
         passed, issues, rounds, usage = multi_agent_review(
             self.client, str(target), task=task_text,
             max_rounds=max_rounds,
             model=self.model, verbose=False, executor=executor, workspace=workspace,
-            coder_tools=SEARCH_CODER_TOOLS, reviewer_tools=SEARCH_REVIEWER_TOOLS,
+            coder_tools=coder_tools, reviewer_tools=SEARCH_REVIEWER_TOOLS,
+            **({"halt": lambda phase: quick.stop(workspace, self.client, phase), "on_role": quick.role} if quick else {}),
+            **({"coder_steps": lambda: quick.coder_steps(self.client),
+                "initial_excerpt": quick.baseline_excerpt,
+                "revision_evidence": lambda: quick.revision_evidence,
+                "reviewer_steps": lambda: self.client.args.max_calls - self.client.stats["calls"]}
+               if quick and quick.summary.get("adaptive") and quick.summary.get("routing") else {}),
             on_event=self._execution_event_callback(task_id),
             has_candidate_patch=lambda: _has_candidate_patch(workspace, task["base_commit"]),
             review_evidence=review_evidence, **self._budget(task_id),
             **({"validation_failed": lambda: tested is not None and tested[1] != 0,
                 "focused_review": lambda: tested is not None and tested[1] == 0
-                and "reproduction" in tested[3] and len(tested[0].paths) <= 2
-                and len(tested[0].diff) <= 8000}
+                and (quick.brief_review(tested[0]) if quick else (
+                    "reproduction" in tested[3] and len(tested[0].paths) <= 2
+                    and len(tested[0].diff) <= 8000))}
                if profile and profile.get("adaptive") else {}),
         )
+        if quick and quick.summary.get("unverified_tree"):
+            reason = "已保存未验证的候选补丁。" + quick.summary["stop_reason"]
+            return self.workflow.record_execution(task_id, reason,
+                                                  {"passed": False, "issues": issues, "tests_exit_code": 5})
         if tested is None:
             return self.workflow.record_execution(task_id, "没有可验证的候选补丁",
                                                   {"passed": False, "issues": issues, "tests_exit_code": 5})
         patch, test_code, test_report, evidence = tested
         review = {"passed": passed, "issues": issues, "rounds": rounds,
                   "tokens": usage.total_tokens, "tests_exit_code": test_code,
-                  "test_argv": ["python", "-m", "pytest", *tested_paths, "-q"],
+                  "test_argv": evidence.get("test_argv", ["python", "-m", "pytest", *tested_paths, "-q"]),
                   "public_verification": evidence}
         return self.workflow.record_execution(task_id, test_report, review, tested_diff=_digest(patch.diff),
                                               tested_tree=patch.tree)

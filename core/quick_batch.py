@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 from core.contribution import shortlist
 from core.discovery import repository_name
+from core import quick_auth
 from core.github import GitHubAPI
 
 
@@ -69,7 +70,7 @@ def report(folder, queue):
 
 def run(args, run_one, issue_ref):
     if args.command == "scan":
-        result = shortlist(GitHubAPI.from_env(), args.repo, strict=args.no_pr)
+        result = shortlist(quick_auth.reader(), args.repo, strict=args.no_pr)
         if args.no_pr and not result:
             print("本轮没有可确认的候选。去掉 --no-pr 查看 PR 和查询状态。", file=sys.stderr)
         print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -90,8 +91,8 @@ def run(args, run_one, issue_ref):
         if args.from_json:
             queue = json.loads(args.from_json.read_text(encoding="utf-8-sig"))[:args.limit]
         else:
-            api = GitHubAPI.from_env()
-            picks = shortlist(api, repo, min(5, args.limit), strict=True)
+            api = quick_auth.reader()
+            picks = shortlist(api, repo, min(5, args.limit), strict=True, node_image=getattr(args, "node_image",None))
             if not picks:
                 raise ValueError("没有通过 PR 预筛的候选，请用 scan 核查。未启动模型")
             queue = [api.get_issue(repo, item["number"]) for item in picks]

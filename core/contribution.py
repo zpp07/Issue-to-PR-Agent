@@ -1,5 +1,6 @@
 """Read-only GitHub hints. Search hits are leads, not proof of linked PRs."""
 from base64 import b64decode
+from binascii import Error as Base64Error
 import re
 from urllib.parse import urlencode
 
@@ -30,12 +31,19 @@ def _search(api, repo, number):
     return hits, incomplete
 
 
-def shortlist(api, repo, limit=5, *, strict=False):
+def shortlist(api, repo, limit=5, *, strict=False, node_image=None):
     """At most eight searches. Unknown results never enter an automatic queue."""
     repo = repository_name(repo)
     groups = {"no_match": [], "unknown": [], "referenced": []}
     error = None
+    from core.quick_admission import classify
     for row in recommend_issues(api, repo, limit=8):
+        d = classify({"title":row["title"], "body":row.get("excerpt", "")}, node_image)
+        row["warnings"] = d["blocks"] + d["warnings"]
+        if row["warnings"]:
+            row["reasons"].extend(row["warnings"])
+        if strict and d["blocks"]:
+            continue
         hits, incomplete = [], True
         if error is None:
             try:
@@ -60,7 +68,7 @@ def shortlist(api, repo, limit=5, *, strict=False):
     return (groups["no_match"] + groups["unknown"] + groups["referenced"])[:limit]
 
 
-def _pulls(api, repo, number):
+def related(api, repo, number):
     hits, incomplete = _search(api, repo, number)
     lines = ["可能相关的 PR（正文搜索，不能排除遗漏）"]
     lines.extend(f"https://github.com/{repo}/pull/{int(p['number'])} {p['state']} {p['title']}"
@@ -77,7 +85,13 @@ def _guide(api, repo):
         try:
             doc = api._request("GET", f"/repos/{repo}/contents/{name}")
             if doc.get("encoding") == "base64":
-                return name + "\n" + b64decode(doc["content"][:4000]).decode("utf8","replace")[:1400]
+                encoded = doc.get("content")
+                if not isinstance(encoded, str) or not encoded or len(encoded) > 2_000_000:
+                    return "贡献指南为空或过大，未读取"
+                text = b64decode("".join(encoded.split()), validate=True).decode("utf8", "replace")
+                return name + "\n" + text[:1400]
+        except (ValueError, Base64Error, AttributeError):
+            return "贡献指南内容格式无效，已保留其他分析结果"
         except GitHubError as exc:
             if "HTTP 404" not in str(exc):
                 return f"贡献指南读取失败，{exc}"
@@ -95,7 +109,7 @@ def inspect_list(api, repo, items):
             lines.append("关联 PR 未知，本次已暂停后续搜索")
             continue
         try:
-            lines.append(_pulls(api, repo, int(row["number"])))
+            lines.append(related(api, repo, int(row["number"])))
         except GitHubError as exc:
             search_error = exc
             lines.append(f"关联 PR 未知，{exc}")
@@ -116,7 +130,7 @@ def inspect_issue(api, repo, number):
                        if "assignees" in item else "未知"),
              (item.get("body") or "")[:1200]]
     try:
-        lines.append(_pulls(api, repo, number))
+        lines.append(related(api, repo, number))
     except GitHubError as exc:
         lines.append(f"关联 PR 未知，{exc}")
         return PartialResult("\n".join(lines))

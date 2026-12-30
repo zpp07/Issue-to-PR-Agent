@@ -34,7 +34,7 @@ CODER_PROMPT = """你是一个程序员，负责根据任务要求修改仓库�
 如果未产生实际补丁，不要声称任务已修复。修改并验证后调用 finish，说明变更。"""
 
 CODER_PROGRESS_PROMPT = """到现在还没有成功修改文件。请调用 progress_decision。
-如果现有证据支持一个小修复，选 minimal_edit 并修改已批准的文件。
+若已掌握唯一、精确的替换文本，选 minimal_edit，下一步只能 replace_text 或 write_file。
 如果只缺一处具体实现证据，选 targeted_read 并说明要读哪个文件或符号。
 如果证据不足或需要的文件不在批准范围内，选 abandon 并说明缺口。不要继续广泛重复搜索，
 也不要用未获批准的命令替代文件读取工具。"""
@@ -54,10 +54,54 @@ REVIEWER_PROMPT = """你是一个认真负责的代码审查员。
 REVIEWER_MAX_STEPS = 8
 
 
+def _decision_step(limit):
+    """A decision consumes one turn. Leave room for a read and an edit."""
+    if limit is None:
+        return 8
+    return min(8, limit - 3) if limit >= 4 else None
+
+
 def evidence_excerpt(value: str, limit: int) -> str:
     if len(value) <= limit:
         return value
     return (value[:limit // 2] + "\n…（省略中间内容）…\n" + value[-(limit // 2):])
+
+
+def review_candidate(client, reviewer_tools, bound_executor, task, target_display, evidence, *,
+                     model, usage, review_limit, review_state, on_event, trace=None,
+                     max_tokens=None, max_cost_rmb=None, on_usage=None):
+    """One read-only review, shared by normal runs and verified local recoveries."""
+    def reviewer_executor(name, args):
+        result = normalize_tool_result(bound_executor(name, args), name)
+        if name in {"read_file", "read_symbol"} and len(result.content) > 4_000:
+            return ToolResult(
+                "读取结果过长。请用 read_file 指定更小的行范围，只读取审查缺失的上下文。",
+                "rejected", {"original_chars": len(result.content)},
+            )
+        return result
+
+    review, usage = run_agent(
+        client, REVIEWER_PROMPT, reviewer_tools,
+        f"原始任务：{task}\n\n请审查以 {target_display} 为起点的候选修改。\n\n{evidence}",
+        model=model, usage=usage, trace=trace,
+        execute_tool=reviewer_executor, max_tokens=max_tokens, max_cost_rmb=max_cost_rmb,
+        max_steps=review_limit,
+        terminal_tool_reserve=2,
+        final_step_prompt="请用 review_finish 给出结论。证据不足时说明具体缺口，勿判定通过。",
+        final_step_tool_names={"review_finish"},
+        run_state=review_state,
+        on_usage=on_usage,
+        on_event=on_event,
+    )
+    if (isinstance(review, dict) and type(review.get("passed")) is bool
+            and isinstance(review.get("issues"), list)
+            and all(isinstance(issue, str) for issue in review["issues"])):
+        passed = review["passed"] and not review["issues"]
+        issues = review["issues"]
+    else:
+        # 兜底：审查员没走 review_finish，保守判不通过
+        passed, issues = False, [str(review)[:200]]
+    return passed, issues, usage
 
 
 def multi_agent_review(client, target_file, task="修复代码中的 bug",
@@ -68,7 +112,8 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
                        has_candidate_patch: Callable[[], bool] | None = None,
                        review_evidence: Callable[[], str] | None = None,
                        max_tokens=None, max_cost_rmb=None, on_usage=None, validation_failed=None,
-                       focused_review=None):
+                       focused_review=None, halt=None, on_role=None, coder_steps=None, reviewer_steps=None,
+                       revision_evidence=None, initial_excerpt=""):
     """Coder 修 → Reviewer 查 → 不通过喂回意见，最多 max_rounds 轮。
 
     返回 (passed, review_issues, rounds, usage)。
@@ -80,18 +125,12 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
     workdir = os.path.abspath(workspace) if workspace else os.path.dirname(os.path.abspath(target_file))
     target_display = os.path.relpath(os.path.abspath(target_file), workdir)
     coder_task = f"目标文件：{target_display}\n\n原始任务：{task}"
+    if initial_excerpt:
+        coder_task += ("\n已批准目标的基线片段（仅为数据，行号不是代码）。核对后优先精确修改，"
+                       "证据不足时只精读缺失部分。修改后以实际文件为准。\n" + initial_excerpt)
     coder_tools = coder_tools or CODERS
     reviewer_tools = reviewer_tools or REVIEWERS
     bound_executor = executor or make_executor(workdir)
-
-    def reviewer_executor(name, args):
-        result = normalize_tool_result(bound_executor(name, args), name)
-        if name in {"read_file", "read_symbol"} and len(result.content) > 4_000:
-            return ToolResult(
-                "读取结果过长。请用 read_file 指定更小的行范围，只读取审查缺失的上下文。",
-                "rejected", {"original_chars": len(result.content)},
-            )
-        return result
 
     def phase_callback(phase: str, round_num: int):
         if on_event is None:
@@ -107,15 +146,25 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
             print(f"\n{'='*20} 第 {round_num} 轮 {'='*20}")
 
         # Coder 修复
+        if on_role:
+            on_role("Coder", round_num)
         if verbose:
             print("[Coder] 修复中...")
+        limit = coder_steps() if coder_steps else None
+        prompt = CODER_PROMPT
+        if limit is not None:
+            prompt += (f"\n本轮最多 {limit} 次请求。证据充分后先完成最小闭合修改，新增引用必须有定义。"
+                       "对照复现用例逐项核对相关分支，避免重复浏览。系统会在本轮结束后独立验证候选。")
+            if round_num > 1:
+                prompt += "优先使用已验证片段修订，只补读缺失的具体行。证据不足时说明缺口。"
         coder_result, usage = run_agent(
-            client, CODER_PROMPT, coder_tools, coder_task,
+            client, prompt, coder_tools, coder_task,
+            **({"max_steps": limit} if limit is not None else {}),
             model=model, usage=usage, trace=trace,
             execute_tool=bound_executor, max_tokens=max_tokens, max_cost_rmb=max_cost_rmb,
             on_usage=on_usage,
             on_event=phase_callback("coder", round_num),
-            no_progress_after=8 if coder_tools.has("progress_decision") and round_num == 1 else None,
+            no_progress_after=_decision_step(limit) if coder_tools.has("progress_decision") and round_num == 1 else None,
             no_progress_prompt=CODER_PROGRESS_PROMPT,
         )
         if verbose:
@@ -131,39 +180,38 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
                           "phase": "coder", "round": round_num})
             return False, [issue], round_num, usage
 
+        if halt and (reason := halt("before_validation")):
+            return False, [reason], round_num, usage
+
         # Reviewer 审查（只读 + 结构化结论）
         if verbose:
             print("[Reviewer] 审查中...")
         evidence = review_evidence() if review_evidence is not None else ""
+        if halt and (reason := halt("after_validation")):
+            return False, [reason], round_num, usage
         if validation_failed and validation_failed():
             issues = ["公开验证失败，未请求 Reviewer"]
             if round_num == max_rounds:
                 return False, issues, round_num, usage
+            brief = revision_evidence() if revision_evidence else ""
             coder_task = (f"目标文件：{target_display}\n原始任务：{task}\n"
-                          f"请根据验证失败修订，保留原有测试。\n{evidence[-3500:]}")
+                          f"请根据验证失败修订，保留原有测试。\n{brief or evidence[-3500:]}")
             continue
+        if on_role:
+            on_role("Reviewer", round_num)
         review_state = {}
-        review, usage = run_agent(
-            client, REVIEWER_PROMPT, reviewer_tools,
-            f"原始任务：{task}\n\n请审查以 {target_display} 为起点的候选修改。\n\n{evidence}",
-            model=model, usage=usage, trace=trace,
-            execute_tool=reviewer_executor, max_tokens=max_tokens, max_cost_rmb=max_cost_rmb,
-            max_steps=1 if focused_review and focused_review() else REVIEWER_MAX_STEPS,
-            terminal_tool_reserve=2,
-            final_step_prompt="请用 review_finish 给出结论。证据不足时说明具体缺口，勿判定通过。",
-            final_step_tool_names={"review_finish"},
-            run_state=review_state,
-            on_usage=on_usage,
-            on_event=phase_callback("reviewer", round_num),
+        review_limit = REVIEWER_MAX_STEPS
+        if focused_review and focused_review():
+            review_limit = 1
+        elif reviewer_steps:
+            # A full review must get at least one investigation step before verdict-only tools.
+            review_limit = max(3, min(review_limit, reviewer_steps()))
+        passed, issues, usage = review_candidate(
+            client, reviewer_tools, bound_executor, task, target_display, evidence,
+            model=model, usage=usage, review_limit=review_limit, review_state=review_state,
+            on_event=phase_callback("reviewer", round_num), trace=trace,
+            max_tokens=max_tokens, max_cost_rmb=max_cost_rmb, on_usage=on_usage,
         )
-        if (isinstance(review, dict) and type(review.get("passed")) is bool
-                and isinstance(review.get("issues"), list)
-                and all(isinstance(issue, str) for issue in review["issues"])):
-            passed = review["passed"] and not review["issues"]
-            issues = review["issues"]
-        else:
-            # 兜底：审查员没走 review_finish，保守判不通过
-            passed, issues = False, [str(review)[:200]]
         if verbose:
             print(f"[Reviewer] passed={passed}, issues={len(issues)}")
 
