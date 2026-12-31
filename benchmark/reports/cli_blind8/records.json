@@ -1,0 +1,2535 @@
+{
+  "utc": "2026-12-30T14:51:47.306768+00:00",
+  "head": "fe6b03a77055a6ff26166363c270150d723e6325",
+  "model": "deepseek-flash",
+  "claude_version": "2.1.326",
+  "arms": [
+    "economy",
+    "balanced",
+    "claude"
+  ],
+  "limits": {
+    "product": {
+      "calls": 20,
+      "tokens": 200000,
+      "yuan": 1,
+      "rounds": 2
+    },
+    "claude": {
+      "turns": 20,
+      "usd": 0.5,
+      "verify": 3
+    }
+  },
+  "scoring": "Pre-existing scoped upstream tests + frozen reproduction + unseen variants. Product requires an exported candidate. CLI must leave an in-scope patch. Score source only. No repeat runs.",
+  "freeze_sha256": "52c9a8a44a551539b228130cf57e218ab32044fc00098d0c2beeb3c047d7d2e7",
+  "cases": [
+    {
+      "issue": "https://github.com/pytoolz/toolz/issues/687",
+      "base": "451af60dec590a6010e2babdbf391ea8f815122f",
+      "image": "sha256:688081222e7d2a8aeb4bdcec04bd9fe1b58236f1f835fc850fba8284d5b45abc",
+      "public": [
+        "toolz/tests/test_functoolz.py"
+      ],
+      "pkg": "toolz",
+      "sha256": {
+        "issue.json": "771aaeb48c84afab39e736cc1f7171ddc97fdc5564dc1a8dbc7b80de103e9dba",
+        "provided.py": "d42171ceecd1f01c2a8c1b96982b9ce38d634392090cdcb72cd80e2f7b14d48f",
+        "accept.py": "5bcd465840c39cbd79f94631ed7c1271987ead380c703324c1dc9d85c94d06f9"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "035e4194ebbf2f195f74120385a3c571d816fc05b1ed120ff69c7edc508d0355",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "40b1660e864104b976e00be31e4b96a23d73077ebda8538156c6d0ab5d64aeac",
+          "counts": {
+            "cases": 40,
+            "collected": 40,
+            "passed": 39,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "22421fc3efb83bf3a1a7af54fa66c1fe224c9e4556146a4dedf7ae9f15da043e",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "Failed",
+              "line": 9,
+              "origin": false,
+              "missing_exception": true
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "65137ea5d1bdb799a9bdd1ea683eb4bc23e73c28d90c07d3fc4a69c0c9ca7c6d",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "Failed",
+              "line": 9,
+              "origin": false,
+              "missing_exception": true
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "validation_failed",
+          "reason": null,
+          "usage": {
+            "input": 111605,
+            "output": 3716
+          },
+          "tokens": 115321,
+          "unknown": 0,
+          "calls": 17,
+          "estimate_cny": 0.252938,
+          "errors": [],
+          "result_sha256": "433f31ca4e004a91458600786e0be0b9be6b439f4ba664b419e10b024ede9ee7",
+          "ledger_sha256": "d674c15ab0b1fde8f92859cdf3dfe77e330088c1f2047e5b6d189bdd52342eee",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 26083,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 12,
+              "tokens": 89238,
+              "unknown": 0
+            }
+          },
+          "review_mode": null,
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            },
+            {
+              "remaining": 7,
+              "coder": 4,
+              "revision": 0,
+              "review": 3
+            }
+          ],
+          "routing": [
+            "standard",
+            "full"
+          ],
+          "rejections": {
+            "run_command": 2,
+            "replace_text": 1
+          },
+          "validation": [
+            {
+              "tree": "66444cc4d999d095a41587db9f4c5bec8179a5fd",
+              "diff_sha256": "0280ffd27efd45d6f9a3bedbb8726f560c17f4be77fa919c7f99c1430e160af8",
+              "public_exit": 0,
+              "collected": 40,
+              "passed": 39,
+              "failed": 0,
+              "repro_exit": 1,
+              "level": "L0"
+            }
+          ],
+          "posthoc_unapproved": {
+            "patch_sha256": "0280ffd27efd45d6f9a3bedbb8726f560c17f4be77fa919c7f99c1430e160af8",
+            "source_tree": "66444cc4d999d095a41587db9f4c5bec8179a5fd",
+            "checks": {
+              "public": {
+                "exit": 0,
+                "counts": {
+                  "cases": 40,
+                  "collected": 40,
+                  "passed": 39,
+                  "failed": 0
+                },
+                "record_sha256": "0f61002128d59c4a64806c77450ea0bf8945c0f04d00e405d5f856e6b3926638",
+                "snapshot": "e6bc083aace0d9e1211597355eeb0f94ad150f5c95c2217a2cf1523c86214998"
+              },
+              "provided": {
+                "exit": 1,
+                "counts": {
+                  "cases": 1,
+                  "collected": 1,
+                  "passed": 0,
+                  "failed": 1,
+                  "failure": {
+                    "phase": "call",
+                    "error": "NameError",
+                    "line": 10,
+                    "origin": false,
+                    "missing_exception": false,
+                    "callee": "memof",
+                    "source": "toolz/functoolz.py"
+                  }
+                },
+                "record_sha256": "b4a959749a85952faa9be3afc61296f4de9910cd2fbf793ab824cf59600d591e",
+                "snapshot": "e6bc083aace0d9e1211597355eeb0f94ad150f5c95c2217a2cf1523c86214998"
+              },
+              "accept": {
+                "exit": 1,
+                "counts": {
+                  "cases": 1,
+                  "collected": 1,
+                  "passed": 0,
+                  "failed": 1,
+                  "failure": {
+                    "phase": "call",
+                    "error": "Failed",
+                    "line": 9,
+                    "origin": false,
+                    "missing_exception": true
+                  }
+                },
+                "record_sha256": "8e14f553a077463912801c1ac51c1a880a3efebf7d45b4dba887dd4fd6a57ac8",
+                "snapshot": "e6bc083aace0d9e1211597355eeb0f94ad150f5c95c2217a2cf1523c86214998"
+              }
+            }
+          },
+          "run_log_sha256": "8e0d00cd371d344d189eb10b16ea9b8bc930822b34b1e1c5e9a4f1a67080ecc1",
+          "seconds": 57.812
+        },
+        "balanced": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 81748,
+            "output": 2262
+          },
+          "tokens": 84010,
+          "unknown": 0,
+          "calls": 14,
+          "estimate_cny": 0.181592,
+          "errors": [],
+          "result_sha256": "fa66748cad3ba5646895fb7f06e498854d6f4560fda2d5f337eb5b1ff40b8b13",
+          "ledger_sha256": "5d800cc75688ddc4f041493c392925dc6cb41e477b56e35d8ad4d93cccdc20a5",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 24256,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 8,
+              "tokens": 54890,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 1,
+              "tokens": 4864,
+              "unknown": 0
+            }
+          },
+          "review_mode": "单步证据审查",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {
+            "run_command": 1
+          },
+          "validation": [
+            {
+              "tree": "70ef64b78dad6a96ac39d3d45f3f37fe5641862a",
+              "diff_sha256": "6ae99e21d635dd1d246be9217e94bd3309bed200b1691bede420e0acb447b4d6",
+              "public_exit": 0,
+              "collected": 40,
+              "passed": 39,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "6ae99e21d635dd1d246be9217e94bd3309bed200b1691bede420e0acb447b4d6",
+          "report_sha256": "b3b756e4c9639201df366dafc4e163e250919c204139e6ec383f9b3566ef654a",
+          "source_tree": "70ef64b78dad6a96ac39d3d45f3f37fe5641862a",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 40,
+                "collected": 40,
+                "passed": 39,
+                "failed": 0
+              },
+              "record_sha256": "695433ad30064fba6a1c13b50f7fa16ed50b4ad163201606e07f01110eddc6a9",
+              "snapshot": "75ed1fe262e0a7062e25cd16649e759f8883cb6808ea8eecb998e5d5318955bf"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "ac1219b825ec0442a6b88447f0178acdd005dcf4bb62e4f5a6aa0f4fdf62b825",
+              "snapshot": "75ed1fe262e0a7062e25cd16649e759f8883cb6808ea8eecb998e5d5318955bf"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "7f76c0f11f20bd63d15d342e3383182dc2fa6e48b38e0b94bf8ccacd5f081251",
+              "snapshot": "75ed1fe262e0a7062e25cd16649e759f8883cb6808ea8eecb998e5d5318955bf"
+            }
+          },
+          "run_log_sha256": "1f6922737c82ce5d5d1bc9938018456a58d76a45220f8365d8522061ceba6a61",
+          "seconds": 65.922
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 168601,
+          "usage": {
+            "input_tokens": 14664,
+            "output_tokens": 5841,
+            "cache_read_input_tokens": 148096,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 15,
+          "cli_usd": 0.293393,
+          "input_sha256": "f3930ac8649a1b178ca74823679b02d2da41593460c30f057a4a01c142293223",
+          "result_sha256": "2c3f556ffb51f6633db73be09cd80acd69f0ba5b382c7b5c3c74fe55301a00a6",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "69b7b5ff456a898bda0d5ae5b9e0b460f9a579c527decb97e629e4746e64abda",
+          "source_tree": "405af9383374003538e5e3ded890d40b2e03c76b",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 40,
+                "collected": 40,
+                "passed": 39,
+                "failed": 0
+              },
+              "record_sha256": "3aca3a6f7d991474243da7bd49542589c2ac36438ce669eb0566d814b7482367",
+              "snapshot": "505dc6233743791042f26bd759a5dbfef16133aa0438292fb459dafcc0734899"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "6a6248d60be53eb8390b37cd85ea408370d68d4431fc635a59063b6820b13093",
+              "snapshot": "505dc6233743791042f26bd759a5dbfef16133aa0438292fb459dafcc0734899"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "4965747547b87df7fc09a684951ded25aed9d4affcf1ef9f883272b5eec6c73d",
+              "snapshot": "505dc6233743791042f26bd759a5dbfef16133aa0438292fb459dafcc0734899"
+            }
+          },
+          "run_log_sha256": "890f221d9de357fdff6837fa9895eeac687088714bc7ac981304d4100917a245",
+          "seconds": 66.594
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/jd/tenacity/issues/815",
+      "base": "72a0d432ffbd14ef7f5d8d41798a3c296db53cfd",
+      "image": "sha256:688081222e7d2a8aeb4bdcec04bd9fe1b58236f1f835fc850fba8284d5b45abc",
+      "public": [
+        "tests/test_asyncio.py"
+      ],
+      "pkg": "tenacity",
+      "sha256": {
+        "issue.json": "2118649383852bb7432176994015a44254eaf7a627672c152443ba3b100acaac",
+        "provided.py": "73f55d56a27f2380893766fa21b8a978d023acdc7008eed8a6d259abda54df9d",
+        "accept.py": "e79574dd5e0572189d0f2bc04c9194fdb8ede778915746410b5fd83b7d052409"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "3b24327dce2d9d4e449bf63bc1ed07c97e96a678d7153210cd964fe5d513c57d",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "5371c3028e3eef4a1f37349abb7365c1f5815309df508686cb3f57ccfaf18a7d",
+          "counts": {
+            "cases": 31,
+            "collected": 31,
+            "passed": 30,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "fd588d08be8e6a9e9cdafabff80120170246ea022ebc7a9acd0bce889f0d1a51",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 14,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "384a2019c7b5de3e44cddd9ee8e2b5513723fd92b85c2d28d035c03753eead20",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "TypeError",
+              "line": 12,
+              "origin": false,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "error",
+          "reason": "PlanningUnavailable",
+          "usage": {
+            "input": 0,
+            "output": 0
+          },
+          "tokens": 0,
+          "unknown": 1,
+          "calls": 1,
+          "estimate_cny": 0,
+          "errors": [
+            {
+              "role": "Planner",
+              "call": 1,
+              "reserve": 6764,
+              "error_type": "APIConnectionError",
+              "transport_phase": "unknown"
+            }
+          ],
+          "result_sha256": "f4cfc84ce58f01c9b8032fb21ba8623b388d6dfc75131ecd101886f2c33caf97",
+          "ledger_sha256": "b557ca501293f90c80737b6f4a39bda56ba5fc97d3a1ee48b4723bb4a160702e",
+          "roles": {
+            "Planner": {
+              "calls": 1,
+              "tokens": 0,
+              "unknown": 1
+            }
+          },
+          "review_mode": null,
+          "economy_early_stop": false,
+          "allocation": [],
+          "routing": [
+            "full"
+          ],
+          "rejections": {},
+          "validation": [],
+          "run_log_sha256": "05b42f35104e36d84994ae984ffc3bee8ac095c746665148abd8605c5351da19",
+          "seconds": 21.547
+        },
+        "balanced": {
+          "status": "validation_failed",
+          "reason": "passed",
+          "usage": {
+            "input": 41503,
+            "output": 1784
+          },
+          "tokens": 43287,
+          "unknown": 1,
+          "calls": 9,
+          "estimate_cny": 0.097278,
+          "errors": [
+            {
+              "role": "Coder",
+              "call": 9,
+              "reserve": 28246,
+              "error_type": "APIConnectionError",
+              "transport_phase": "unknown"
+            }
+          ],
+          "result_sha256": "a1c6ffef12adeb959f573a53cddc7a2a207f14d7e15eedae044cee10e4ebad84",
+          "ledger_sha256": "c9b319162aff97e3ee30f5deb20ee2dcb0616b09ad2f82f7c8dc2bf431c8b196",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 26039,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 4,
+              "tokens": 17248,
+              "unknown": 1
+            }
+          },
+          "review_mode": null,
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "full"
+          ],
+          "rejections": {},
+          "validation": [
+            {
+              "tree": "d258605819551dd3489d5fdc2ca51549ad9166ab",
+              "diff_sha256": "2c923e53cdde75f1f0d3761de4c096a9415da99f8449d7b89a5b8028d28cf87f",
+              "public_exit": 0,
+              "collected": 31,
+              "passed": 30,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "posthoc_unapproved": {
+            "patch_sha256": "2c923e53cdde75f1f0d3761de4c096a9415da99f8449d7b89a5b8028d28cf87f",
+            "source_tree": "d258605819551dd3489d5fdc2ca51549ad9166ab",
+            "checks": {
+              "public": {
+                "exit": 0,
+                "counts": {
+                  "cases": 31,
+                  "collected": 31,
+                  "passed": 30,
+                  "failed": 0
+                },
+                "record_sha256": "be6cd1f124a68dce6d3f5e13da8c8965d002bbc730250f2db47dc0ddd45018f3",
+                "snapshot": "a03e2a48f8a453d087a22724161efb93ee0de2d7f97993fad423fd8446c87dd6"
+              },
+              "provided": {
+                "exit": 0,
+                "counts": {
+                  "cases": 1,
+                  "collected": 1,
+                  "passed": 1,
+                  "failed": 0
+                },
+                "record_sha256": "1f682d4ab335894c38bf6c7b4475252c055680e001cf16e6ce3c5c09d50fc99e",
+                "snapshot": "a03e2a48f8a453d087a22724161efb93ee0de2d7f97993fad423fd8446c87dd6"
+              },
+              "accept": {
+                "exit": 0,
+                "counts": {
+                  "cases": 1,
+                  "collected": 1,
+                  "passed": 1,
+                  "failed": 0
+                },
+                "record_sha256": "411aa1c5e1342a7c43cc48d556dba556afe6a6f9e45c4c7e29057ddae3b49ecb",
+                "snapshot": "a03e2a48f8a453d087a22724161efb93ee0de2d7f97993fad423fd8446c87dd6"
+              }
+            }
+          },
+          "run_log_sha256": "8977c33f6931d3680118ccdf50a9c2c5ebca7af9ac353afe481a9012f482bbdb",
+          "seconds": 63.688
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 44566,
+          "usage": {
+            "input_tokens": 8920,
+            "output_tokens": 958,
+            "cache_read_input_tokens": 34688,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 5,
+          "cli_usd": 0.085894,
+          "input_sha256": "36b1909e58088c4245d878326a504690498d46583fcb908be2c314011c5c7b5a",
+          "result_sha256": "f37c752b0d74c4762b38abe33474e9963e36913c58f4e019c45d672b02c25ce7",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "0ceffee93c0663ddc2cbd0c339170a0b789be3a471f6f4a6246b291efca7086f",
+          "source_tree": "bd85ebfa489bc7e3e0b0d90b2dedacd1c61cde3a",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 31,
+                "collected": 31,
+                "passed": 30,
+                "failed": 0
+              },
+              "record_sha256": "f9241016f8c83de57e614d5dd8d9c475f41bea8172c74eea2f81ff43c7c9fdcb",
+              "snapshot": "46f9629c48abd916d8fc8063cd4b0c1386d6636d6fc43189f579a8ba1fe021af"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "9c6978ca285ab3f1476a442abce81ca30b3593cadb3788aa00066a7b66c2b657",
+              "snapshot": "46f9629c48abd916d8fc8063cd4b0c1386d6636d6fc43189f579a8ba1fe021af"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "e23a53b6afe848d00d2fdb08e34eb3046b942125d9a009f2e70ca6403486a0e8",
+              "snapshot": "46f9629c48abd916d8fc8063cd4b0c1386d6636d6fc43189f579a8ba1fe021af"
+            }
+          },
+          "run_log_sha256": "16ec72f7c2c7cf6ecef9307c6369b84dbb3286c4707ca10e40c4986100d03dd0",
+          "seconds": 41.672
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/pypa/packaging/issues/1661",
+      "base": "914ad35fce39be11e4c997aea03cfb57537f60aa",
+      "image": "sha256:d9551a3c31c308b1c665ded7f99ec53977e830a3570ab1e28d59862862f9c20c",
+      "public": [
+        "tests/test_metadata.py"
+      ],
+      "pkg": "src/packaging",
+      "sha256": {
+        "issue.json": "297fc046109faa565bf64891e30e34f7b45370151758233e8257b25c48eb72f8",
+        "provided.py": "a4372a116c505e1c111d4091353ee1a87662229c04da93a341fbdeadb5a44180",
+        "accept.py": "a577047cb0a87f241043d97c834dcfee3ac56a0a082012e7d7dd058c838a2a0a"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "20881ee9de256f72104be4d03655e49e992c222869662051d98e82a719ea5673",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "584ee02cf8e29a08335a789a353f61e797ce587ad7afc5a1807cd4e6eab68203",
+          "counts": {
+            "cases": 349,
+            "collected": 349,
+            "passed": 349,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "b767436654153047ce3b61ea45218696665f4998e508858e6cf98035391bdaec",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 8,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "e90503fe972c0c9009a936a2a5d81465c6ff8d12162c8a551d7c0dc5367f7905",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "ExceptionGroup",
+              "line": 4,
+              "origin": false,
+              "missing_exception": false,
+              "callee": "from_email",
+              "source": "src/packaging/metadata.py"
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 62839,
+            "output": 2292
+          },
+          "tokens": 65131,
+          "unknown": 0,
+          "calls": 12,
+          "estimate_cny": 0.144014,
+          "errors": [],
+          "result_sha256": "636aebb1bbebacf663784256b6ba4eea1fd6628ef105e68a54bec4095de03fbf",
+          "ledger_sha256": "433c7b0a61b698f6353b84754dd6217c3f3c85931ba29ff16e76044c4559a0d7",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 24937,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 6,
+              "tokens": 36277,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 1,
+              "tokens": 3917,
+              "unknown": 0
+            }
+          },
+          "review_mode": "单步证据审查",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {},
+          "validation": [
+            {
+              "tree": "e0c4e3ffa28d9584caa05788928589fbc50150ba",
+              "diff_sha256": "f5462e4e2ba80e6bbbf3950bfee52fcee173a3c7880e9b4e83b694ceb92081d8",
+              "public_exit": 0,
+              "collected": 349,
+              "passed": 349,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "f5462e4e2ba80e6bbbf3950bfee52fcee173a3c7880e9b4e83b694ceb92081d8",
+          "report_sha256": "1280e1fd3367ca872f7e7366524c51c2dae94b5f5f4730964a9415400e471e24",
+          "source_tree": "e0c4e3ffa28d9584caa05788928589fbc50150ba",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 349,
+                "collected": 349,
+                "passed": 349,
+                "failed": 0
+              },
+              "record_sha256": "108d73454860b9d3193c67436f7330af7c64821368e72a4e9ab53cca220e0037",
+              "snapshot": "bec745debb1cd42bcd9e9c7573c0d8364c5a186bb52cd2ea9fc63d06feacb5a8"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "5197a33e6df42be6fb54110eba68a56d07638e26955407794c6ddde6b5f2bf2c",
+              "snapshot": "bec745debb1cd42bcd9e9c7573c0d8364c5a186bb52cd2ea9fc63d06feacb5a8"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "f8c5f6722fab90d67bb0680fda53766de5c7914050f66c1a1ea5a56e227e88a3",
+              "snapshot": "bec745debb1cd42bcd9e9c7573c0d8364c5a186bb52cd2ea9fc63d06feacb5a8"
+            }
+          },
+          "run_log_sha256": "30a579a21111e77acea40f1f57331bd19e47ae379293fae3dabb3d051c6b7a8b",
+          "seconds": 90.094
+        },
+        "balanced": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 76444,
+            "output": 2361
+          },
+          "tokens": 78805,
+          "unknown": 0,
+          "calls": 14,
+          "estimate_cny": 0.171776,
+          "errors": [],
+          "result_sha256": "bdaba8c90f19f2401eaf07ab4392b2431009abcb53c85c56af6ab18da9eb43b6",
+          "ledger_sha256": "fce688e37d571e85539b32fe1176e8a596ddf1dc1ab04eb65559ade9eafbccbf",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 23622,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 8,
+              "tokens": 50721,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 1,
+              "tokens": 4462,
+              "unknown": 0
+            }
+          },
+          "review_mode": "单步证据审查",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {},
+          "validation": [
+            {
+              "tree": "dc5bac31ed730e7d0afe7852a59157939751d399",
+              "diff_sha256": "b8efe7ec1816e5c5d9039193dc4a8d7ecf5897d7a29653c151e93fad4d127fd1",
+              "public_exit": 0,
+              "collected": 355,
+              "passed": 355,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "b8efe7ec1816e5c5d9039193dc4a8d7ecf5897d7a29653c151e93fad4d127fd1",
+          "report_sha256": "ad5959832934acc8cf7c6203f83ba4cf82fc1784ea0ec3394adaf358cc29dfaf",
+          "source_tree": "9f6978190c554d9f72a499a244b36cf3b132e575",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 349,
+                "collected": 349,
+                "passed": 349,
+                "failed": 0
+              },
+              "record_sha256": "f9207fb57c7009d7cefc32068fe3efb926c7e8c13531fbaf2acc504e038908fe",
+              "snapshot": "c6fdfc75f7da4477a62e4e8aa920b89b77b64aa1e4a9760b90bf756be026367c"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "29cb293be1376731719c644975a6d234955ec2e5d4859962a76e1b7a4bd142ea",
+              "snapshot": "c6fdfc75f7da4477a62e4e8aa920b89b77b64aa1e4a9760b90bf756be026367c"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "dbfd505d5f3126ff2914031d00e32047ef4bdd9a7051961fa8a454179df18ae1",
+              "snapshot": "c6fdfc75f7da4477a62e4e8aa920b89b77b64aa1e4a9760b90bf756be026367c"
+            }
+          },
+          "run_log_sha256": "e80f4ea2819ef925940014311f9cc13a132ff699413b25188074fb9509566764",
+          "seconds": 118.609
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 37589,
+          "usage": {
+            "input_tokens": 9057,
+            "output_tokens": 1268,
+            "cache_read_input_tokens": 27264,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 6,
+          "cli_usd": 0.090617,
+          "input_sha256": "84d626725a093a81304b805d546481cc91f5e28ebe81d707f876d6a01873fd51",
+          "result_sha256": "a030ef989ae6b2c1bb7319d6c820e6a42c20a6523322dd0fb8ea14a0b2b34694",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "8904612bf3ab3f728188f24c29517946315199341913f2bd69e1b8c361e68d4e",
+          "source_tree": "3a014ce24a6a54b04b3ce34a6e5e19cb38ebd499",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 349,
+                "collected": 349,
+                "passed": 349,
+                "failed": 0
+              },
+              "record_sha256": "fac32de56e5dce36f714ed3c084e7195c4eedd8f69340bfa73022e8ad6c3608d",
+              "snapshot": "79efc4fea86abfa8b9351d56a130005a701938f25b6dc1b956d1a4aa5f39ee55"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "453858d7016d0da7c98c18346c756b3a2df3c3a1457a94829074205f5fea11a1",
+              "snapshot": "79efc4fea86abfa8b9351d56a130005a701938f25b6dc1b956d1a4aa5f39ee55"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "0c7052df5036908ad9a6f16ebbfe02e9c34dde81819467520d68275f3976e07a",
+              "snapshot": "79efc4fea86abfa8b9351d56a130005a701938f25b6dc1b956d1a4aa5f39ee55"
+            }
+          },
+          "run_log_sha256": "bc4ce2c0c8dac1756487b29778f2e579a2e8875e721b549934a743cdd9ea5902",
+          "seconds": 45.75
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/marshmallow-code/marshmallow/issues/3163",
+      "base": "af53a62edab7ae500662c3fcd0d624c8cb1dbfca",
+      "image": "sha256:3d0f433e22bb152bae9c507ece4d7242febd747f719a145a37bc3010e1d8153c",
+      "public": [
+        "tests/test_validate.py"
+      ],
+      "pkg": "src/marshmallow",
+      "sha256": {
+        "issue.json": "d27136f7a02ae321496d001bbbff3c86ffde055e3b7ae8682172cd8f81a61de6",
+        "provided.py": "8485e2a7b4803f013a9923713572a2b54f5ecf62b8abcbf8d12aa936ca1bec52",
+        "accept.py": "37294d42433a024b9426b04bbfe62928ab49bf26ef78ff54faff13b7f6a822b9"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "4dda53bcf6b6387c84e9e2bad7325b2dbbab06995819d03a6f48a1ad761e3011",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "6315c3039398b19740e928af6914506329d13f298713b637f78fbdb154be631d",
+          "counts": {
+            "cases": 221,
+            "collected": 221,
+            "passed": 221,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "372c65be49f1eb93405fe7c7750c4508b1ab559284b29c576faa02ccfb52f1bc",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "Failed",
+              "line": 6,
+              "origin": false,
+              "missing_exception": true
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "7a7748a6e99ecbd6cdf73e786a231c3d3b5539940354910eb2f136e530ddd3a4",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 7,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "validation_failed",
+          "reason": null,
+          "usage": {
+            "input": 98472,
+            "output": 3195
+          },
+          "tokens": 101667,
+          "unknown": 0,
+          "calls": 17,
+          "estimate_cny": 0.222504,
+          "errors": [],
+          "result_sha256": "0765448900ad35470b94e466c4af51bb9a3607ad95faaeda5b49382c40238837",
+          "ledger_sha256": "7c6a692b61dcc1d3362a881bee7a96b3f4f6cc9c7d84183b35cb3a2c2e681526",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 22647,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 12,
+              "tokens": 79020,
+              "unknown": 0
+            }
+          },
+          "review_mode": null,
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            },
+            {
+              "remaining": 7,
+              "coder": 4,
+              "revision": 0,
+              "review": 3
+            }
+          ],
+          "routing": [
+            "standard",
+            "full"
+          ],
+          "rejections": {},
+          "validation": [
+            {
+              "tree": "daab47453811ea3c39d781f3d72dd73707989095",
+              "diff_sha256": "b415b9175f9b6189e8846cb1c10c5c7ff43022cc3ad846cfa8ea8a413c7551ff",
+              "public_exit": 4,
+              "collected": null,
+              "passed": null,
+              "failed": null,
+              "repro_exit": 1,
+              "level": "L0"
+            },
+            {
+              "tree": "67bdad880567d14a9239f015e1d511c3036788c4",
+              "diff_sha256": "844dc402c68d407327ddd4c44b171ac34e261ba4a9b0a75acca3a488009b9d91",
+              "public_exit": 1,
+              "collected": 221,
+              "passed": 210,
+              "failed": 11,
+              "repro_exit": 1,
+              "level": "L0"
+            }
+          ],
+          "posthoc_unapproved": {
+            "patch_sha256": "844dc402c68d407327ddd4c44b171ac34e261ba4a9b0a75acca3a488009b9d91",
+            "source_tree": "67bdad880567d14a9239f015e1d511c3036788c4",
+            "checks": {
+              "public": {
+                "exit": 1,
+                "counts": {
+                  "cases": 221,
+                  "collected": 221,
+                  "passed": 210,
+                  "failed": 11
+                },
+                "record_sha256": "b2d188220d34e428d9a49641635f2f44b2a8dbdd59ff561b53772a4df5bac3b5",
+                "snapshot": "483234b056b4b07e04accac482e240e1a3fdfbcf11561e4ab01083c9cfadb80c"
+              },
+              "provided": {
+                "exit": 1,
+                "counts": {
+                  "cases": 1,
+                  "collected": 1,
+                  "passed": 0,
+                  "failed": 1,
+                  "failure": {
+                    "phase": "call",
+                    "error": "TypeError",
+                    "line": 5,
+                    "origin": true,
+                    "missing_exception": false
+                  }
+                },
+                "record_sha256": "af1749b6cdb176f5994d833c8ffb5cc0c40d20887a2b4890c8373394b6d056e9",
+                "snapshot": "483234b056b4b07e04accac482e240e1a3fdfbcf11561e4ab01083c9cfadb80c"
+              },
+              "accept": {
+                "exit": 1,
+                "counts": {
+                  "cases": 1,
+                  "collected": 1,
+                  "passed": 0,
+                  "failed": 1,
+                  "failure": {
+                    "phase": "call",
+                    "error": "TypeError",
+                    "line": 12,
+                    "origin": true,
+                    "missing_exception": false
+                  }
+                },
+                "record_sha256": "fdb2b6798fd44145ed9da43688e2a0592eb8475ea5f3299b04c359025dfe741f",
+                "snapshot": "483234b056b4b07e04accac482e240e1a3fdfbcf11561e4ab01083c9cfadb80c"
+              }
+            }
+          },
+          "run_log_sha256": "37a08d07990f31a635b679e03d261fd48cf4cf2c261810ee96b3193eeb310618",
+          "seconds": 75.093
+        },
+        "balanced": {
+          "status": "validation_failed",
+          "reason": null,
+          "usage": {
+            "input": 106334,
+            "output": 3076
+          },
+          "tokens": 109410,
+          "unknown": 0,
+          "calls": 17,
+          "estimate_cny": 0.237276,
+          "errors": [],
+          "result_sha256": "1744565015360611ee6638f2679dbe3803a28dbf270ad907d788d14e1dbb8e64",
+          "ledger_sha256": "b3cc18cbe062591fe25de10119a28c3801350758c49d1c0dbd4c525ce458719b",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 27048,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 12,
+              "tokens": 82362,
+              "unknown": 0
+            }
+          },
+          "review_mode": null,
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            },
+            {
+              "remaining": 7,
+              "coder": 4,
+              "revision": 0,
+              "review": 3
+            }
+          ],
+          "routing": [
+            "standard",
+            "full"
+          ],
+          "rejections": {},
+          "validation": [
+            {
+              "tree": "89060070e7a743cb5458fd7f505add14d1bea803",
+              "diff_sha256": "fbb5b6ef8171fb2a2fa14a0d1ff18583059ad7ddb1ac8f5187afb1384b170621",
+              "public_exit": 1,
+              "collected": 221,
+              "passed": 210,
+              "failed": 11,
+              "repro_exit": 1,
+              "level": "L0"
+            },
+            {
+              "tree": "606132f3a92ae176e469be287cb168d2f1c523fb",
+              "diff_sha256": "718f41688e2d33a133ab819bd8991aa7086855fead5acd9db5f880f31be96995",
+              "public_exit": 1,
+              "collected": 221,
+              "passed": 220,
+              "failed": 1,
+              "repro_exit": 0,
+              "level": "L0"
+            }
+          ],
+          "posthoc_unapproved": {
+            "patch_sha256": "718f41688e2d33a133ab819bd8991aa7086855fead5acd9db5f880f31be96995",
+            "source_tree": "606132f3a92ae176e469be287cb168d2f1c523fb",
+            "checks": {
+              "public": {
+                "exit": 1,
+                "counts": {
+                  "cases": 221,
+                  "collected": 221,
+                  "passed": 220,
+                  "failed": 1
+                },
+                "record_sha256": "a4cbaea741a2958b8cd334e1d8657c92570e81236d51e82a8b864686f7489bbd",
+                "snapshot": "a41e641923525091adc078a141cdc6e44ac94ababd16a10c4a3ce078e9d684a1"
+              },
+              "provided": {
+                "exit": 0,
+                "counts": {
+                  "cases": 1,
+                  "collected": 1,
+                  "passed": 1,
+                  "failed": 0
+                },
+                "record_sha256": "c021295046c9eda06fc951cea7d2d8568d3b295c4ff52ff53daa52e5e10d835c",
+                "snapshot": "a41e641923525091adc078a141cdc6e44ac94ababd16a10c4a3ce078e9d684a1"
+              },
+              "accept": {
+                "exit": 0,
+                "counts": {
+                  "cases": 1,
+                  "collected": 1,
+                  "passed": 1,
+                  "failed": 0
+                },
+                "record_sha256": "d16c230290a58bc409ff86c08b3b54c1234878f70ba971330b19139692f4d517",
+                "snapshot": "a41e641923525091adc078a141cdc6e44ac94ababd16a10c4a3ce078e9d684a1"
+              }
+            }
+          },
+          "run_log_sha256": "d6575a1b15c58095d310576dcb097b5fd2655038aeb12a4492fd5961f2bbad8e",
+          "seconds": 90.75
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 140259,
+          "usage": {
+            "input_tokens": 20646,
+            "output_tokens": 3901,
+            "cache_read_input_tokens": 115712,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 11,
+          "cli_usd": 0.258611,
+          "input_sha256": "e772d082b6e0990bf60ff0a2f9ace3d7456630d92751ac11b710887ccc09fce5",
+          "result_sha256": "9b3103cb1ba0350a77f4d6322b8be8e17ab951cadbe812c0be84963e915f8781",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "7d4ed80d571d67beec9bf074e9d529bd44392882b99b26d99a69391b37343492",
+          "source_tree": "ce3c64b28cd29b8311e0b37220f5bbeb3f34da6f",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 221,
+                "collected": 221,
+                "passed": 221,
+                "failed": 0
+              },
+              "record_sha256": "b7e26cc7d1c25f5f98a87ee5d5f18c2dc00922c30f811bb29924e238bebc3f11",
+              "snapshot": "f06a9fd7708f8982326c3af00e332f45eae46c44d85f2ebdd75d44c4223060fd"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "d77efe257136d5285b954e527fdb783f4c5a54a2a80825d107fed461bac2c134",
+              "snapshot": "f06a9fd7708f8982326c3af00e332f45eae46c44d85f2ebdd75d44c4223060fd"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "e5657ac37e6d5c928da391423751bd4c72f726932aec2c502c144b8597979d09",
+              "snapshot": "f06a9fd7708f8982326c3af00e332f45eae46c44d85f2ebdd75d44c4223060fd"
+            }
+          },
+          "run_log_sha256": "827e3e2f2a10fd0698e89b1aa7f8f4884949a1b3585dafafb9992d19483e3e01",
+          "seconds": 53.141
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/pyparsing/pyparsing/issues/790",
+      "base": "0c614e2d8a1d0d15e7b88b577dc71d0280210b0e",
+      "image": "sha256:688081222e7d2a8aeb4bdcec04bd9fe1b58236f1f835fc850fba8284d5b45abc",
+      "public": [
+        "tests/test_unit.py"
+      ],
+      "pkg": "pyparsing",
+      "sha256": {
+        "issue.json": "725b6ed5e792794c7e81a9f0ecbc7235dc923fa9468e0c26f92e5950c828ccf9",
+        "provided.py": "55bd1ed4c2568d36513129511d189b660d2afb86f13dbd063678a33c7daf969e",
+        "accept.py": "cc2f5213a71d2f664c67c2249d3e726176a34bded7d909c69fd1a19add99b1e3"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "87ca86a4d7d7ad6610563907e0bac306d0aadabbcffcbdb76c581b87ae49dd4b",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "6eec394b88443390042292931129b83a4b7baf7d531fab44380ae767c46e0417",
+          "counts": {
+            "cases": 2188,
+            "collected": 2188,
+            "passed": 2182,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "f3ff184d9fb591cf51994d48406838833a794f0f946e592d18d1c1afd1effb2a",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 12,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "3690d0642791e563b13b7ae4710636d1ebcee65b8fc360017887ef50c51afffb",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AttributeError",
+              "line": 7,
+              "origin": false,
+              "missing_exception": false,
+              "callee": "__getitem__",
+              "source": "pyparsing/core.py"
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "validation_failed",
+          "reason": "no_candidate",
+          "usage": {
+            "input": 75294,
+            "output": 2206
+          },
+          "tokens": 77500,
+          "unknown": 0,
+          "calls": 13,
+          "estimate_cny": 0.168236,
+          "errors": [],
+          "result_sha256": "96d75a9bfac11f4b3be3485137d0d3ee7ac0c048d9449e846fbb85b1a6d3e5c4",
+          "ledger_sha256": "4bc7d7b4b7458a730bfbe20562f86675bd05bd21024fe97c702d3dafd268b937",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 22920,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 8,
+              "tokens": 54580,
+              "unknown": 0
+            }
+          },
+          "review_mode": null,
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {
+            "run_command": 1
+          },
+          "validation": [],
+          "run_log_sha256": "445f75950c047b1a2025ed73199c15c0c67931325514ae3a2eefde5bc0fd4457",
+          "seconds": 45.906
+        },
+        "balanced": {
+          "status": "validation_failed",
+          "reason": "no_candidate",
+          "usage": {
+            "input": 79360,
+            "output": 2156
+          },
+          "tokens": 81516,
+          "unknown": 0,
+          "calls": 13,
+          "estimate_cny": 0.175968,
+          "errors": [],
+          "result_sha256": "ba7a496281c9248eb5fcaf6f10e4cee88c44768468c978f5c70990aa7cb3cb1f",
+          "ledger_sha256": "cfefae0f8b35167543fd1f0878e581e4e921064a05b0d7b60b40d616e702cd34",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 24272,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 8,
+              "tokens": 57244,
+              "unknown": 0
+            }
+          },
+          "review_mode": null,
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {
+            "run_command": 1
+          },
+          "validation": [],
+          "run_log_sha256": "134772c085720b8834ccb196dfd6ac29f08e0656e69702c9fb1cd7d323d4bdce",
+          "seconds": 47.422
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 171259,
+          "usage": {
+            "input_tokens": 20052,
+            "output_tokens": 10791,
+            "cache_read_input_tokens": 140416,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 15,
+          "cli_usd": 0.440243,
+          "input_sha256": "fdd7a8d6ee489bd1b49d3491974553b7ab5393d8dd0a8daa861c0576b7d88b2f",
+          "result_sha256": "7349d2b28e4887cfabd5d86ee1b642200b0c160193e2565372cd764eed0e8be2",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "708c798271ce73be0b20c53c5120788cec44c04ab9c7d70d30c32851998bacaa",
+          "source_tree": "a97d464a71db054427adaebafe905cd3c254fbea",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 2188,
+                "collected": 2188,
+                "passed": 2182,
+                "failed": 0
+              },
+              "record_sha256": "b74a3c5a595c23953bc73937c635f7e6008105ff854c0a01f67f745a36242221",
+              "snapshot": "d132e44a595af874701b1bde1da5ca8f2b93c5ab848747ad4876155c022cc556"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "18258c5a4096e66c76d09360455a11414750ec4e9a61f8c6d61b5281620a0992",
+              "snapshot": "d132e44a595af874701b1bde1da5ca8f2b93c5ab848747ad4876155c022cc556"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "c859b8b01cec21e7c229c8f49eb14da8e9cb771fd7e433af41b8234bf059eaf1",
+              "snapshot": "d132e44a595af874701b1bde1da5ca8f2b93c5ab848747ad4876155c022cc556"
+            }
+          },
+          "run_log_sha256": "3aea2f8b7ba495136450d6a6d23664d47db7157ce034e9ab9393aa3c75b6ded5",
+          "seconds": 209.359
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/uiri/toml/issues/509",
+      "base": "65bab7582ce14c55cdeec2244c65ea23039c9e6f",
+      "image": "sha256:688081222e7d2a8aeb4bdcec04bd9fe1b58236f1f835fc850fba8284d5b45abc",
+      "public": [
+        "tests/test_api.py"
+      ],
+      "pkg": "toml",
+      "sha256": {
+        "issue.json": "fe2aba4f9d0afaa626e9af0355007565dda99813c647319734f8be560063dda3",
+        "provided.py": "cfe8c91f8d134822eac9199ac0665af8e374f3c3820d932f485a830026c57b79",
+        "accept.py": "1f4a9d61ebf9a83ed4a33099e180f42ce9cc20d7dce0398f07f9edd3c6413915"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "1ce94f9f5139c617ae6322deaa018c9fa6f2c39a11559f5642fb2be2dec692de",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "fc2e047f528a1fedd82f05c58df70d9ba154e492f9082da150dfafc298b050b6",
+          "counts": {
+            "cases": 24,
+            "collected": 24,
+            "passed": 22,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "1d16bb53535072753201f6017696fd75776c4f77be58df5d3424577a47d72459",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 9,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "7cfd473774bea4b5deebbb874297c5a7ffdfab536fea41cab357c14fa5c32db6",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "TomlDecodeError",
+              "line": 6,
+              "origin": false,
+              "missing_exception": false,
+              "callee": "loads",
+              "source": "toml/decoder.py"
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "error",
+          "reason": "AttributeError",
+          "usage": {
+            "input": 44362,
+            "output": 2188
+          },
+          "tokens": 46550,
+          "unknown": 0,
+          "calls": 9,
+          "estimate_cny": 0.106228,
+          "errors": [],
+          "result_sha256": "51083c987f37c4c2fd0a30614bdce818d3b2598ee6ab2b8a0ab78fc85cfca550",
+          "ledger_sha256": "81cef8d03980e17f2b814cf4ccdc50593214b2645ed37a142fc6387102f9f2f4",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 22636,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 4,
+              "tokens": 23914,
+              "unknown": 0
+            }
+          },
+          "review_mode": null,
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {},
+          "validation": [],
+          "run_log_sha256": "49c93eba7c40fc70f3bafe19d959c49c32f26e73889fbf4b2293d64b77fabf3f",
+          "seconds": 36.547
+        },
+        "balanced": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 71011,
+            "output": 2048
+          },
+          "tokens": 73059,
+          "unknown": 0,
+          "calls": 14,
+          "estimate_cny": 0.158406,
+          "errors": [],
+          "result_sha256": "309fc8d87488567853a347cf4ea1c92da38141a5e717888ba0fc0d4a83ed6cfc",
+          "ledger_sha256": "156f6aa23da3fa48a6adde6a8ef056356524c21b7d64dedb38977210fef5f742",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 22670,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 8,
+              "tokens": 46118,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 1,
+              "tokens": 4271,
+              "unknown": 0
+            }
+          },
+          "review_mode": "单步证据审查",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {
+            "run_command": 1
+          },
+          "validation": [
+            {
+              "tree": "5348556c0c73a1aba0a47ea23c1c3194a3f467da",
+              "diff_sha256": "9cf28dd2e588516f1ebc4545bc9e1aa68b5945b30599405624315ec42108f56a",
+              "public_exit": 0,
+              "collected": 24,
+              "passed": 22,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "9cf28dd2e588516f1ebc4545bc9e1aa68b5945b30599405624315ec42108f56a",
+          "report_sha256": "9c14b445bcee48be85e0398b89fcd2aa26b1e81f98e6e7238da5506ead77224d",
+          "source_tree": "5348556c0c73a1aba0a47ea23c1c3194a3f467da",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 24,
+                "collected": 24,
+                "passed": 22,
+                "failed": 0
+              },
+              "record_sha256": "a7925c0305c1ee3ca0622df07c887b5f1ae95dc3ed2b5aba8bf86c0bd3e7b1d5",
+              "snapshot": "e1b729e8db118f259db8bbf9ce49d2abcc42b002c28c0fc4ed95dfb704abe124"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "9b5b3d4635613426f3de1245f5535284639a3f88845e4e8fa1188fa02a2cf1e7",
+              "snapshot": "e1b729e8db118f259db8bbf9ce49d2abcc42b002c28c0fc4ed95dfb704abe124"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "53bee5f9e8cc768f2fb1c0ffd68c41ee62f0dce38289f3c10ff3a999e92914aa",
+              "snapshot": "e1b729e8db118f259db8bbf9ce49d2abcc42b002c28c0fc4ed95dfb704abe124"
+            }
+          },
+          "run_log_sha256": "db061d276e32fafc25b0a2287ef1618cae12554f4071e2e2b28635f48b5bed8a",
+          "seconds": 51.906
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 52949,
+          "usage": {
+            "input_tokens": 15941,
+            "output_tokens": 1424,
+            "cache_read_input_tokens": 35584,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 5,
+          "cli_usd": 0.133097,
+          "input_sha256": "b83df43660320c8c7920d415ca2b7745abeec609b787da4a1b6804f64dffc559",
+          "result_sha256": "02fab25c9ff80bb002e9ca54207e8f1613b36205628792fe4233afdcfd827b7e",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "9cf28dd2e588516f1ebc4545bc9e1aa68b5945b30599405624315ec42108f56a",
+          "source_tree": "5348556c0c73a1aba0a47ea23c1c3194a3f467da",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 24,
+                "collected": 24,
+                "passed": 22,
+                "failed": 0
+              },
+              "record_sha256": "2644c9320475bb8307494cf9eb0312945db7431ba837e1023e69f95b6c37c7e2",
+              "snapshot": "e1b729e8db118f259db8bbf9ce49d2abcc42b002c28c0fc4ed95dfb704abe124"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "a5e7cfe4ba643a29ddfe4504008da4e904c7444994a17a862c16f380d2ba22d8",
+              "snapshot": "e1b729e8db118f259db8bbf9ce49d2abcc42b002c28c0fc4ed95dfb704abe124"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "02cd6bf32ba51921d1490c153ccae8c150716f4cfa9105505e0045f770890e20",
+              "snapshot": "e1b729e8db118f259db8bbf9ce49d2abcc42b002c28c0fc4ed95dfb704abe124"
+            }
+          },
+          "run_log_sha256": "da7ff78c87d24294534ee76feb2c6b8fc63a725bfe56c1e95bd5e188e4c5e276",
+          "seconds": 34.265
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/python-semver/python-semver/issues/573",
+      "base": "982606660ee2f908084d38e7db6b82398bc4f501",
+      "image": "sha256:ff10a0f5b9b7a570e1d47dfe9cc37ee92d1ae25afaaec13945d9021201083cb3",
+      "public": [
+        "tests/test_pysemver-cli.py",
+        "tests/test_cli_typing.py"
+      ],
+      "pkg": "src/semver",
+      "sha256": {
+        "issue.json": "7f0802e05e388561b4db2d1e5985a16091af39d44dbd5cb069d8f34d49fc25ce",
+        "provided.py": "dd8bdb5d3ad2cf81baaab526b1ef09ef0752ca33d6003f25fc42de2933d44288",
+        "accept.py": "2b02fff22c8ae13df7bf747e24c56c18db1f794007f560f80029c094900e1209"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "a6553ec2757ede75bc94524ee103207b813ef59c8c8332b820f08e9a18e8a852",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "80169b51fe633b3205b49495d8b9f2ee86c85e5d56909894fa4178e170b9ad11",
+          "counts": {
+            "cases": 32,
+            "collected": 32,
+            "passed": 32,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "cf2d60d9ab4768211fc5659c1bda98a73f802f1e1f860834c422a11fb89ccff9",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 14,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "c40409d1b6a1c26f9366dfc58c2d23f4e1df33a6356066f7f8723ac56b64d73e",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AttributeError",
+              "line": 7,
+              "origin": false,
+              "missing_exception": false,
+              "callee": "process",
+              "source": "src/semver/cli.py"
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 51563,
+            "output": 2098
+          },
+          "tokens": 53661,
+          "unknown": 0,
+          "calls": 11,
+          "estimate_cny": 0.11991,
+          "errors": [],
+          "result_sha256": "4164c1a1b029fea899ee685da9e2f763321c6a18011759b3d42c02d04faa4411",
+          "ledger_sha256": "75ea41394bd6c2df32fa54cc9620698fdbe2b5424bb9e6c2bfd7e464ba78178c",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 21092,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 5,
+              "tokens": 28671,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 1,
+              "tokens": 3898,
+              "unknown": 0
+            }
+          },
+          "review_mode": "单步证据审查",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {},
+          "validation": [
+            {
+              "tree": "44353f445cc62f143688d2986143e701d25482d4",
+              "diff_sha256": "1ef99505dcfb797a6bd5807be862e0635b4a5bbf5126f0cb5a6c95b8586ef163",
+              "public_exit": 0,
+              "collected": 32,
+              "passed": 32,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "1ef99505dcfb797a6bd5807be862e0635b4a5bbf5126f0cb5a6c95b8586ef163",
+          "report_sha256": "17141e7110f00faab1f89f551fec87ab31d1e2ca215fd3c63a1b0704d2240cf6",
+          "source_tree": "44353f445cc62f143688d2986143e701d25482d4",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 32,
+                "collected": 32,
+                "passed": 32,
+                "failed": 0
+              },
+              "record_sha256": "eae0adbc25ebf31025bac3864ea3a63709c5eec793d668b055acef2e3d08f3c8",
+              "snapshot": "167147f71ecbc3e4e19abee7996b81b1436bb2ab2863cb4dcba538f170498a58"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "b49a1122fdd3262dc9a186b7d57ae854362272ecf893665add8443e70a495865",
+              "snapshot": "167147f71ecbc3e4e19abee7996b81b1436bb2ab2863cb4dcba538f170498a58"
+            },
+            "accept": {
+              "exit": 1,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 0,
+                "failed": 1,
+                "failure": {
+                  "phase": "call",
+                  "error": "AttributeError",
+                  "line": 7,
+                  "origin": false,
+                  "missing_exception": false,
+                  "callee": "process",
+                  "source": "src/semver/cli.py"
+                }
+              },
+              "record_sha256": "1bb18f1eb7cddfe26f0b7a01bf6613d99172523065981244cd05eb9d84b1f507",
+              "snapshot": "167147f71ecbc3e4e19abee7996b81b1436bb2ab2863cb4dcba538f170498a58"
+            }
+          },
+          "run_log_sha256": "91544d8e815f5ac9c3988f42b94474bcb3499d4e7604626dc74075211d494aa8",
+          "seconds": 67.734
+        },
+        "balanced": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 44982,
+            "output": 1697
+          },
+          "tokens": 46679,
+          "unknown": 0,
+          "calls": 10,
+          "estimate_cny": 0.10354,
+          "errors": [],
+          "result_sha256": "fd4e979955a0786ae25d2205325d649fa56f2966aa0a216f2734b86e6ac5001e",
+          "ledger_sha256": "007226053f2da98c854029d1b0aa1620f0c01e56995a71704910851e77064ddd",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 22964,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 4,
+              "tokens": 20051,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 1,
+              "tokens": 3664,
+              "unknown": 0
+            }
+          },
+          "review_mode": "单步证据审查",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {},
+          "validation": [
+            {
+              "tree": "5a54f1b9673355b0fc02cc237c0f4eaaf3bcb045",
+              "diff_sha256": "3455ab8b52c121d6ec511ff0b886ff9ccde9b573cffef8eccdf3e618a734ec9f",
+              "public_exit": 0,
+              "collected": 32,
+              "passed": 32,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "3455ab8b52c121d6ec511ff0b886ff9ccde9b573cffef8eccdf3e618a734ec9f",
+          "report_sha256": "55d63115aca370741df391891e9feb4263f4582fc9aa960cdfe169f25b8a69cb",
+          "source_tree": "5a54f1b9673355b0fc02cc237c0f4eaaf3bcb045",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 32,
+                "collected": 32,
+                "passed": 32,
+                "failed": 0
+              },
+              "record_sha256": "0a8c1b0ad516563dff318f524ee3c1144a80016e307a8ebf036a73b367df368d",
+              "snapshot": "1b5bd2144f8516a54d8228de6a9536d7d5c3ec96a62d309982a444ca65997d56"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "bdbb29f0d3c57ff01fa7d35bcf7be6e6a5fd8c7e06e91888654264bb3f348b51",
+              "snapshot": "1b5bd2144f8516a54d8228de6a9536d7d5c3ec96a62d309982a444ca65997d56"
+            },
+            "accept": {
+              "exit": 1,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 0,
+                "failed": 1,
+                "failure": {
+                  "phase": "call",
+                  "error": "AttributeError",
+                  "line": 7,
+                  "origin": false,
+                  "missing_exception": false,
+                  "callee": "process",
+                  "source": "src/semver/cli.py"
+                }
+              },
+              "record_sha256": "97af619bb01ddc58dffa5fd9448c380a0bec551ef51614ef875331aa65e9a6cb",
+              "snapshot": "1b5bd2144f8516a54d8228de6a9536d7d5c3ec96a62d309982a444ca65997d56"
+            }
+          },
+          "run_log_sha256": "b3baed50078604ed092de5d45021113e39187d509bc85eed15c2cce96d354c9b",
+          "seconds": 62.859
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 26254,
+          "usage": {
+            "input_tokens": 6843,
+            "output_tokens": 1875,
+            "cache_read_input_tokens": 17536,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 5,
+          "cli_usd": 0.089858,
+          "input_sha256": "54238bbbf1795e70d3e98751f08858a9a4101182388a755779f857be75116320",
+          "result_sha256": "88f1090bac3f899c40590c4e5c1baabb64466bcd4f92f626521bc848d6ea5a54",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "377c2cee65dd89615aba3681c78a90bf02c3c8737058c1e5a02219b65cd184e0",
+          "source_tree": "d3f27f4ca1e9571d0da4d985e69d8aedb9bd8ff9",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 32,
+                "collected": 32,
+                "passed": 32,
+                "failed": 0
+              },
+              "record_sha256": "328b5a1c94bf83bb11f04ecdf5f97a84c4882d6cc1d1859245cac308058d95b9",
+              "snapshot": "e4f320228204d8a3fad7145eaaba23cf480962d759193e1d0466b3cde64c3941"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "ad10dbafdc7143a3a33090376abba3a87298879b9928495c0d6f924b9bfabc8b",
+              "snapshot": "e4f320228204d8a3fad7145eaaba23cf480962d759193e1d0466b3cde64c3941"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "c8cfcde0e1390ec671a30c5ab05ae401c9ca41afc1ca04d907ffabee6da30067",
+              "snapshot": "e4f320228204d8a3fad7145eaaba23cf480962d759193e1d0466b3cde64c3941"
+            }
+          },
+          "run_log_sha256": "1d1d15abe683c1593ebcd18494720476786e2e25cd3d2ea74000b153d0fc5163",
+          "seconds": 42.703
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/python-validators/validators/issues/609",
+      "base": "22786cc6e7283a0fa452c179797e447f798db9f0",
+      "image": "sha256:688081222e7d2a8aeb4bdcec04bd9fe1b58236f1f835fc850fba8284d5b45abc",
+      "public": [
+        "tests/test_hostname.py",
+        "tests/test_url.py"
+      ],
+      "pkg": "src/validators",
+      "sha256": {
+        "issue.json": "28eb5ec6d9e49724e5d5a77ea52a9b0f71823c0a481ed55da06972e72fbc9e19",
+        "provided.py": "779757251909c675cc52207a9c347be9f724a3b909002ceafdb35b9152f161bd",
+        "accept.py": "7dfc140cae81e50017bbfaa734f8d70205f28000f0babc2b58e81e5af2de85ce"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "8ca5a67205e236ccf6fc74774b629bd4ba01e7b81b5b86e33d1a3871fe6bace1",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "cca58cbe0220d552cb2f71749a47ba4c0d26daa7c745cc7ed9bef0ee3e4b8cb6",
+          "counts": {
+            "cases": 394,
+            "collected": 394,
+            "passed": 394,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "9c024171f33f5d8dd6f36b06396979144d34d843ed99c1620ecb163e5531fd4d",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 4,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "0e1d6544145f2e79c578100e6de3a01e7b3eb6c6ba696bc16a5411b8edd8e054",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 4,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 87651,
+            "output": 3005
+          },
+          "tokens": 90656,
+          "unknown": 0,
+          "calls": 14,
+          "estimate_cny": 0.199342,
+          "errors": [],
+          "result_sha256": "830fa7d715ea3ced370f0c031a36debc122be0a46a79b8ad53191927488fd7ae",
+          "ledger_sha256": "eded5939cc4badb0480769a199f18cfb959f3e6220fb75adba314023857c56cc",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 27830,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 8,
+              "tokens": 58482,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 1,
+              "tokens": 4344,
+              "unknown": 0
+            }
+          },
+          "review_mode": "单步证据审查",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {
+            "run_command": 1
+          },
+          "validation": [
+            {
+              "tree": "d42fd0e1c1eaf24bb97a1359cb89f3ae728f4699",
+              "diff_sha256": "55f091ba70f964a306048510c2450b96be041f144c27cc224791ae50a9e03866",
+              "public_exit": 0,
+              "collected": 394,
+              "passed": 394,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "55f091ba70f964a306048510c2450b96be041f144c27cc224791ae50a9e03866",
+          "report_sha256": "61051d4812e055e94a60c89184ba85ef909b80f23ac71f2543e6424b71b13009",
+          "source_tree": "d42fd0e1c1eaf24bb97a1359cb89f3ae728f4699",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 394,
+                "collected": 394,
+                "passed": 394,
+                "failed": 0
+              },
+              "record_sha256": "b1dca9f879c90433e50b8360c54788e22ac0094d9280436553159f6cbefc5e9b",
+              "snapshot": "63a204b9d5658919d036b9200689190de4327512c9c63dbf3462db5ebe6b8bbb"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "0a9c4cb1bb2eceadf90834ee3b1f4c875d882327f591e966bede1f7c02be4079",
+              "snapshot": "63a204b9d5658919d036b9200689190de4327512c9c63dbf3462db5ebe6b8bbb"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "4895d3a440aa96102088bf2b209beae08ce90d0e259c3388caae582b2ad11955",
+              "snapshot": "63a204b9d5658919d036b9200689190de4327512c9c63dbf3462db5ebe6b8bbb"
+            }
+          },
+          "run_log_sha256": "dcb7b2b2864385ac93a3942a521dc2cd8c14331e4213e6b1d39c9723b3b68772",
+          "seconds": 80.859
+        },
+        "balanced": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 79582,
+            "output": 2735
+          },
+          "tokens": 82317,
+          "unknown": 0,
+          "calls": 14,
+          "estimate_cny": 0.181044,
+          "errors": [],
+          "result_sha256": "dcc7ff386d23a14c013408d914f9ab9e9be416b92c7979d4b48ce123e8094801",
+          "ledger_sha256": "1772da014a7da11d5998532b046364d0591e026fd5f2ff75e7c6f49a7008940f",
+          "roles": {
+            "Planner": {
+              "calls": 5,
+              "tokens": 28451,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 8,
+              "tokens": 49320,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 1,
+              "tokens": 4546,
+              "unknown": 0
+            }
+          },
+          "review_mode": "单步证据审查",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 15,
+              "coder": 8,
+              "revision": 4,
+              "review": 3,
+              "edit_reserve": 2
+            }
+          ],
+          "routing": [
+            "standard"
+          ],
+          "rejections": {},
+          "validation": [
+            {
+              "tree": "890ecd896249b5aab55731571582db27d7f0c879",
+              "diff_sha256": "ae864c1fc208c2c84ecabf7e7a06ce53c39fb7c9d7cddf456e72aaa6c09fc034",
+              "public_exit": 0,
+              "collected": 405,
+              "passed": 405,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "ae864c1fc208c2c84ecabf7e7a06ce53c39fb7c9d7cddf456e72aaa6c09fc034",
+          "report_sha256": "2438c98450bdc36b39e5959366d69ffedaa26738b36173dc34f828abf6c84a42",
+          "source_tree": "7509f8f5362f63d94efbcdf006ef1297d7020530",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 394,
+                "collected": 394,
+                "passed": 394,
+                "failed": 0
+              },
+              "record_sha256": "0fec238ac1391e15a7dfcaf9f5cb59bb35d18ca9e64993f07398583a9c65f000",
+              "snapshot": "ed1fe889f1d3ba57ee0ff935f9b4cfb0ffe34e72f6e9b234552898ee54ee72c7"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "0e35937bcd837758938aa2f2c0000adf6a54087826747404dba18b28dface78a",
+              "snapshot": "ed1fe889f1d3ba57ee0ff935f9b4cfb0ffe34e72f6e9b234552898ee54ee72c7"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "a28aaca98769cd4f0ed9578be7c59b0890312a7bd61d9e7ff0d3d87d5d309f99",
+              "snapshot": "ed1fe889f1d3ba57ee0ff935f9b4cfb0ffe34e72f6e9b234552898ee54ee72c7"
+            }
+          },
+          "run_log_sha256": "cf49bb97a38a7ba70310f25e935b19b2b7335905ea53fb0bf8b6aadc3f1ab1e5",
+          "seconds": 100.266
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 85584,
+          "usage": {
+            "input_tokens": 16520,
+            "output_tokens": 1480,
+            "cache_read_input_tokens": 67584,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 10,
+          "cli_usd": 0.153392,
+          "input_sha256": "9487b14b89ed6afb367892bc5840bf6eef1fe9f11d22de6cece06c7a1732bf4a",
+          "result_sha256": "93c48f4884f155514512de5beb72a09dbc0f9478f2250718e10c6ea6bb15a477",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "d9fc88f3975f6a915532ad9d9dbe1408e09e240dca36cb52e7aeca70a08b548e",
+          "source_tree": "7509f8f5362f63d94efbcdf006ef1297d7020530",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 394,
+                "collected": 394,
+                "passed": 394,
+                "failed": 0
+              },
+              "record_sha256": "4ee9d23f6b788ea6f3b1674a8013b0a6babe8f1124a9787c9dac753dc532d80f",
+              "snapshot": "ed1fe889f1d3ba57ee0ff935f9b4cfb0ffe34e72f6e9b234552898ee54ee72c7"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "042df26efec63f4f41a22ba80bdc46b01ea5f8ecc45f20185a92775850b303e4",
+              "snapshot": "ed1fe889f1d3ba57ee0ff935f9b4cfb0ffe34e72f6e9b234552898ee54ee72c7"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "3befcaff265cb0a0b832d0bdbe8710ff6fe563e4902646930b1830dfa7b6cf28",
+              "snapshot": "ed1fe889f1d3ba57ee0ff935f9b4cfb0ffe34e72f6e9b234552898ee54ee72c7"
+            }
+          },
+          "run_log_sha256": "69cf62d62d8c0e2abee0275a8bfb3b46e9fc0e4778903da18a557c39a2f95414",
+          "seconds": 44.015
+        }
+      }
+    }
+  ]
+}

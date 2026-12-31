@@ -118,6 +118,8 @@ python service_http.py --open --fake-publisher
 
 ## 补丁真的修好了吗？
 
+**[8 个新仓库盲测](benchmark/reports/cli_blind8/README.md)**　同一模型、固定定向测试，每组每题只跑一次。经济模式交付 3 份、三项全过 **2/8**，均衡模式交付 5 份、全过 **4/8**，Claude Code 受限工具循环全过 **8/8**。两种产品模式都漏掉了 semver 的第二条输入路径。另有一份连接中断后未审查的补丁在事后复查中全过，仍计为未交付。[逐题记录](benchmark/reports/cli_blind8/records.json) · [离线复算](benchmark/reports/cli_blind8/verify.py)
+
 **[同一模型、三种工具流程、15 个真实 Issue](benchmark/reports/cli15/README.md)**　用 DeepSeek Flash 生成本地候选，在干净基线上检查原仓回归、公开复现和独立用例。经济模式交付并通过 **11/15**，均衡模式 **10/15**，Claude Code 工具循环 **15/15**。本组没有显示出相对 Claude Code 的成本或成功率优势。对照的交付要求不同，详见协议。
 
 **[5 道失败题复测](benchmark/reports/cli15/README.md#失败题复测)**　改进精确编辑提示、修订预算和按类定位测试后，两种模式各交付并通过 **4/5**。未放行的 anytree #290 在修订后通过 96 项定向测试和复现，事后检查仍发现回滚会改变兄弟节点顺序。复测只涵盖已知难题，单独统计。
