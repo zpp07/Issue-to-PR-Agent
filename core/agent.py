@@ -467,7 +467,11 @@ def run_agent(
                 set_exit("verified_patch")
                 return {"result": "Coder 预检通过，交由工作流重新验证和审查", "auto_finished": True}, usage
 
-            argv = args.get("argv") if name == "run_command" else None
+            # Rejected calls can have malformed JSON or non-object arguments.
+            # Only executed commands can provide verification evidence.
+            argv = None
+            if name == "run_command" and structured_result.status == "ok" and isinstance(args, dict):
+                argv = args.get("argv")
             is_pytest = _is_executing_pytest(argv)
             if (
                 is_pytest

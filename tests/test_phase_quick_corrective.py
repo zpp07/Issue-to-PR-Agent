@@ -16,6 +16,28 @@ from tests.test_phase46 import _client, _tool_response
 from tests.test_phase_quick_cli import checkout
 
 
+@pytest.mark.parametrize("raw", ["null", "{", "[]", '"pytest"', "7", '{"argv":"pytest"}'])
+@pytest.mark.parametrize("visible", [True, False])
+def test_bad_command_arguments_are_rejected_without_losing_the_turn(raw, visible):
+    bad = _tool_response("run_command", {}, "bad")
+    bad.choices[0].message.tool_calls[0].function.arguments = raw
+    responses = [bad, _tool_response("finish", {"result": "recovered"}, "done")]
+    tools = build_tool_registry("run_command", "finish") if visible else build_tool_registry("finish")
+    events, executed, state = [], [], {}
+
+    def execute(name, args):
+        executed.append(name)
+        return "ok"
+
+    result, _ = run_agent(_client(responses), "system", tools, "task", max_steps=2,
+                          execute_tool=execute, on_event=events.append, run_state=state,
+                          auto_finish_after_verified_patch=True)
+    assert result == "recovered" and state["exit_reason"] == "finish"
+    assert executed == ["finish"] and "completion_evidence" not in state
+    calls = [(e["action"], e["status"]) for e in events if e["action"] in {"run_command", "finish"}]
+    assert calls == [("run_command", "rejected"), ("finish", "ok")]
+
+
 def test_anchor_hints_preserve_whitespace_and_never_guess_a_write(tmp_path):
     p = tmp_path / "mod.py"
     original = b"def one():\r\n    return 4  \r\ndef two():\r\n    return 4  \r\n"
