@@ -307,13 +307,12 @@ class Assistant(Session):
         return self.lookup("status")
 
     def review(self, arg):
-        from core.quick_review import source_data
+        from core.quick_review import resolve_source
         if arg not in ("", "check"):
             raise ValueError("先用 /task 选择原任务，再用 /review check 或 /review")
         folder = self.folder()
-        current = result(folder)
-        origin = current.get("review_from") if current["status"] == "review_check_passed" else folder.name
-        _, old = source_data(self.root, origin)
+        source, old = resolve_source(self.root, folder.name)
+        origin = source.name
         check = arg == "check"
         budget = min(0.5, self.available() * (0.9 if self.background else 1))
         if not check:

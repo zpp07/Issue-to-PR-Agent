@@ -28,6 +28,8 @@ def last_result(root, report_only=False, diff=False):
             raise ValueError("暂无可打开的报告")
         return str(page)
     lines = [f"{folder.name} · {data['status']} · {data['issue']}"]
+    if data.get("review_checkpoint") == folder.name:
+        lines.append(f"原版本可重验并续审 · issue2pr review {folder.name} --check（沿用原输出目录）")
     if blocked := blocked_candidate(data):
         lines.append(" · ".join(blocked))
     if data.get("validation_state") == "no_candidate":
@@ -58,9 +60,21 @@ def evidence(folder, name):
 
 
 def acceptance_notes(data):
-    checks = [*data.get("admission", {}).get("criteria", []), *data.get("expectations", [])]
+    checks = [*data.get("admission", {}).get("criteria", []), *data.get("expectations", []),
+              *data.get("acceptance_cases", [])]
     rows = [f"待人工核验 · {item}" for item in dict.fromkeys(checks)]
     last = (data.get("rounds") or [{}])[-1]
+    for record in data.get("acceptance_reviews", []):
+        if record["tree"] != last.get("tree"):
+            continue
+        if record.get("omitted"):
+            rows.append(f"另有 {record['omitted']} 条线索未纳入逐项审查，需人工核验。")
+        if record.get("gap"):
+            rows.append("逐项审查未通过 · " + record["gap"])
+        for item in record.get("coverage", []):
+            test = f"frozen.py:{item['test_line']}" if item.get("test_line") else "无直接复现证据"
+            rows.append(f"模型核对（非测试结果） · {record['cases'][item['id'] - 1]} · "
+                        f"{item['location']} · {test} · {item['reason'][:320]}")
     if data.get("repro_sha256") and last.get("repro_exit") == 0:
         rows.insert(0, "最后一轮通过冻结复现，仅覆盖该用例。")
     if data.get("requires_tests"):

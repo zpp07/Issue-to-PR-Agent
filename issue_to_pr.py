@@ -45,7 +45,7 @@ MAX_PROGRESS_EVENTS_PER_TASK = 2000
 _PUBLIC_ACTIONS = {
     "search_code", "read_file", "read_symbol", "write_file", "replace_text",
     "run_command", "run_tests", "finish", "review_finish", "plan_finish", "progress_decision",
-    "no_progress_intervention", "controller_finish", "candidate_patch_missing",
+    "no_progress_intervention", "controller_finish", "candidate_patch_missing", "revision_budget_borrowed",
     "llm_error", "text", "agent_exit",
 }
 _PUBLIC_STATUSES = {"ok", "error", "blocked", "rejected"}
@@ -380,6 +380,10 @@ class IssueToPRService:
             })
             return review_prompt_evidence(patch, code, output, evidence)
 
+        def acceptance_context():
+            from core.quick_acceptance import review_context
+            return review_context(quick.summary, workspace, tested[0], quick.repro)
+
         passed, issues, rounds, usage = multi_agent_review(
             self.client, str(target), task=task_text,
             max_rounds=max_rounds,
@@ -387,11 +391,12 @@ class IssueToPRService:
             coder_tools=coder_tools, reviewer_tools=SEARCH_REVIEWER_TOOLS,
             **({"halt": lambda phase: quick.stop(workspace, self.client, phase), "on_role": quick.role} if quick else {}),
             **({"coder_steps": lambda: quick.coder_steps(self.client),
+                "acceptance_context": acceptance_context,
                 "edit_reserve": lambda: quick.summary["step_allocations"][-1].get("edit_reserve", 0),
                 "initial_excerpt": quick.baseline_excerpt,
                 "verified_stop": lambda meta: quick.finish_coder(workspace, meta),
                 "revision_evidence": lambda: quick.revision_evidence,
-                "reviewer_steps": lambda: self.client.args.max_calls - self.client.stats["calls"]}
+                "reviewer_steps": lambda: quick.reviewer_steps(self.client)}
                if quick and quick.summary.get("adaptive") and quick.summary.get("routing") else {}),
             on_event=self._execution_event_callback(task_id),
             has_candidate_patch=lambda: _has_candidate_patch(workspace, task["base_commit"]),
@@ -415,6 +420,8 @@ class IssueToPRService:
                   "tokens": usage.total_tokens, "tests_exit_code": test_code,
                   "test_argv": evidence.get("test_argv", ["python", "-m", "pytest", *tested_paths, "-q"]),
                   "public_verification": evidence}
+        if quick and quick.summary.get("acceptance_reviews"):
+            review["acceptance_reviews"] = quick.summary["acceptance_reviews"]
         return self.workflow.record_execution(task_id, test_report, review, tested_diff=_digest(patch.diff),
                                               tested_tree=patch.tree)
 

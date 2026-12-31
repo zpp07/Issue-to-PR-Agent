@@ -198,6 +198,8 @@ def route(root, issue, summary, repro):
         flags.append("子项目、性能或重构任务")
     if d["warnings"] or len(d["criteria"]) >= 4:
         flags.append("存在环境或需求风险")
+    if summary.get("acceptance_cases"):
+        flags.append("需要逐项核对多条验收路径")
     if re.search(r"\b(?:auth(?:entication|orization)?|credential|permission|security|password|"
                  r"race|concurrent|asyncio|deadlock|migration|threading)\b|权限|认证|并发|死锁|迁移",
                  issue["title"] + "\n" + (issue.get("body") or "")[:16000], re.I):

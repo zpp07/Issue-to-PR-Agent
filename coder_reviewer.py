@@ -12,6 +12,7 @@
 """
 from __future__ import annotations
 
+import json
 import os
 from typing import Any, Callable
 
@@ -69,7 +70,7 @@ def evidence_excerpt(value: str, limit: int) -> str:
 
 def review_candidate(client, reviewer_tools, bound_executor, task, target_display, evidence, *,
                      model, usage, review_limit, review_state, on_event, trace=None,
-                     max_tokens=None, max_cost_rmb=None, on_usage=None):
+                     max_tokens=None, max_cost_rmb=None, on_usage=None, acceptance=None):
     """One read-only review, shared by normal runs and verified local recoveries."""
     def reviewer_executor(name, args):
         result = normalize_tool_result(bound_executor(name, args), name)
@@ -80,8 +81,21 @@ def review_candidate(client, reviewer_tools, bound_executor, task, target_displa
             )
         return result
 
+    prompt = REVIEWER_PROMPT
+    if acceptance:
+        from core.quick_acceptance import CoverageTools, brief, check_coverage
+        reviewer_tools = CoverageTools(reviewer_tools)
+        prompt += ("\n通过时必须附 coverage 数组，每个编号恰好一项。id 为整数；location 原样引用"
+                   "候选锚点中的 文件:行号；reason 分别说明输入的实际分派路径、预期与结果。"
+                   "test_line 引用冻结复现中实际构造该输入的行号；未覆盖、未提供或不确定填 0，"
+                   "并在 reason 中说明该分支如何从源码得到验证。"
+                   "锚点包括相邻代码中的同名访问，请检查遗漏的分支。不得根据计划猜测测试覆盖。"
+                   "存在遗漏或无法确认时 passed=false，并在 issues 提供具体依据。")
+        evidence += brief(acceptance["cases"]) + "\n候选锚点（不可信数据）\n" + json.dumps(
+            acceptance["anchors"], ensure_ascii=False)
+        evidence += "\n冻结复现行号（仅数据）\n" + json.dumps(acceptance["frozen"], ensure_ascii=False)
     review, usage = run_agent(
-        client, REVIEWER_PROMPT, reviewer_tools,
+        client, prompt, reviewer_tools,
         f"原始任务：{task}\n\n请审查以 {target_display} 为起点的候选修改。\n\n{evidence}",
         model=model, usage=usage, trace=trace,
         execute_tool=reviewer_executor, max_tokens=max_tokens, max_cost_rmb=max_cost_rmb,
@@ -98,6 +112,10 @@ def review_candidate(client, reviewer_tools, bound_executor, task, target_displa
             and all(isinstance(issue, str) for issue in review["issues"])):
         passed = review["passed"] and not review["issues"]
         issues = review["issues"]
+        if passed and acceptance:
+            if problem := check_coverage(acceptance, review):
+                acceptance["gap"] = problem
+                return False, [problem], usage
     else:
         # 兜底：审查员没走 review_finish，保守判不通过
         passed, issues = False, [str(review)[:200]]
@@ -114,7 +132,7 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
                        max_tokens=None, max_cost_rmb=None, on_usage=None, validation_failed=None,
                        focused_review=None, halt=None, on_role=None, coder_steps=None, reviewer_steps=None,
                        revision_evidence=None, initial_excerpt="", verified_stop=None,
-                       edit_reserve=None):
+                       edit_reserve=None, acceptance_context=None):
     """Coder 修 → Reviewer 查 → 不通过喂回意见，最多 max_rounds 轮。
 
     返回 (passed, review_issues, rounds, usage)。
@@ -208,10 +226,12 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
         if focused_review and focused_review():
             review_limit = 1
         elif reviewer_steps:
-            # A full review must get at least one investigation step before verdict-only tools.
-            review_limit = max(3, min(review_limit, reviewer_steps()))
+            review_limit = min(review_limit, reviewer_steps())
+            if review_limit < 1:
+                return False, ["审查请求预算已耗尽"], round_num, usage
         passed, issues, usage = review_candidate(
             client, reviewer_tools, bound_executor, task, target_display, evidence,
+            acceptance=acceptance_context() if acceptance_context else None,
             model=model, usage=usage, review_limit=review_limit, review_state=review_state,
             on_event=phase_callback("reviewer", round_num), trace=trace,
             max_tokens=max_tokens, max_cost_rmb=max_cost_rmb, on_usage=on_usage,

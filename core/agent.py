@@ -218,14 +218,23 @@ def run_agent(
     update_patch_state()
 
     retryable_edit = False
+    targeted_read_ready = False
+    attempted_edit = False
     for step in range(max_steps):
-        if edit_reserve and step >= max_steps - edit_reserve:
-            if successful_mutation or not retryable_edit:
+        borrowed = edit_reserve and step >= max_steps - edit_reserve
+        if borrowed:
+            if successful_mutation or not (retryable_edit or (targeted_read_ready and not attempted_edit)):
                 break
-            messages.append({"role": "user", "content": (
-                f"尚无成功修改，精确替换未匹配。剩余纠错机会 {max_steps-step} 次。"
-                "请核对刚才的原文、缩进和唯一上下文后再替换，不要重复提交相同参数。"
-                "证据不足则结束。")})
+            reason = "exact_edit" if retryable_edit else "targeted_read"
+            targeted_read_ready = False
+            event = dict(action="revision_budget_borrowed", step=step, status="ok", reason=reason)
+            if trace is not None:
+                trace.append(event)
+            if on_event is not None:
+                on_event(dict(event))
+            hint = ("替换未匹配，请按原文核对缩进和唯一上下文后再替换。" if retryable_edit else
+                    "定向精读结束，请依据已读到的源码实施最小修复。")
+            messages.append({"role": "user", "content": hint + "本次只允许编辑或结束，证据不足请结束。"})
         if max_tokens is not None and usage.total_tokens >= max_tokens:
             set_exit("max_tokens")
             return {"result": "任务 token 预算已用尽"}, usage
@@ -253,6 +262,9 @@ def run_agent(
             messages.append({"role": "user", "content": final_step_prompt})
         try:
             visible_tools = tools.schemas()
+            if borrowed:
+                visible_tools = [tool for tool in visible_tools if tool["function"]["name"]
+                                 in {"replace_text", "write_file", "finish"}]
             if intervention is None:
                 visible_tools = [
                     schema for schema in visible_tools
@@ -344,6 +356,7 @@ def run_agent(
                 args = {**args, "issues": []}
             invalid_args = schema is not None and not _valid_tool_value(args, schema)
             rejected_plan = False
+            directed_read = pending_direction == "targeted_read" and name in ("read_file", "read_symbol")
             if rejected_as_unavailable:
                 result = f"拒绝操作：工具 {name} 当前阶段未暴露"
             elif invalid_args:
@@ -387,6 +400,10 @@ def run_agent(
                     result = f"工具执行出错：{e}"
 
             structured_result = normalize_tool_result(result, name)
+            if directed_read and structured_result.status == "ok" and structured_result.content.strip():
+                targeted_read_ready = True
+            if name in ("replace_text", "write_file"):
+                attempted_edit = True
             if name in ("replace_text", "write_file", "run_command", "run_tests"):
                 retryable_edit = (
                     name == "replace_text" and structured_result.status == "rejected"

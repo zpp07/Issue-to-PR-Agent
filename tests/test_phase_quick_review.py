@@ -42,8 +42,18 @@ def setup_failure(tmp_path, monkeypatch, role):
         response("replace_text", path="buggy.py", old="x = 1", new="x = 2"),
         response("write_file", path="test_new.py", content="def test_new():\n    import buggy\n    assert buggy.x == 2\n"),
     ]
-    if role == "Reviewer":
+    if role in ("Reviewer", "reserve"):
         replies.append(response("finish", result="done"))
+    if role == "reserve":
+        from core.quick_quality import Meter
+        create = Meter.create
+
+        def short_budget(self, **kwargs):
+            if self.summary.get("active_role") == "Reviewer":
+                self.args.token_limit = self.stats["tokens"] + 1
+            return create(self, **kwargs)
+
+        monkeypatch.setattr(Meter, "create", short_budget)
     calls = []
 
     def send(**kw):
@@ -56,14 +66,20 @@ def setup_failure(tmp_path, monkeypatch, role):
                      "--python", f"3.{sys.version_info.minor}"]) == 1
     f, = tmp_path.glob("*/result.json")
     old = result(f.parent)
-    assert old["status"] == "validation_failed" and old["model_error"]["role"] == role
-    assert old["usage"]["unknown"] == 1 and old["rounds"][-1]["public_exit"] == 0
+    assert old["status"] == "validation_failed" and old["rounds"][-1]["public_exit"] == 0
+    if role == "reserve":
+        monkeypatch.setattr(Meter, "create", create)
+        assert old["usage"]["stop"] == "insufficient_request_reserve"
+        assert old["usage"]["unknown"] == 0 and len(calls) == 4
+        assert old["review_checkpoint"] == f.parent.name
+    else:
+        assert old["model_error"]["role"] == role and old["usage"]["unknown"] == 1
     monkeypatch.setattr(cli, "clone_public_repository", lambda *a, **kw: pytest.fail("no clone"))
     calls.clear()
     return f.parent, calls, replies
 
 
-@pytest.mark.parametrize("role", ["Coder", "Reviewer"])
+@pytest.mark.parametrize("role", ["Coder", "Reviewer", "reserve"])
 def test_review_only_rebuild(tmp_path, monkeypatch, role):
     source, calls, replies = setup_failure(tmp_path, monkeypatch, role)
     before = (source / "result.json").read_bytes()
@@ -149,3 +165,31 @@ def test_repeated_timeout_separate_ledger(tmp_path, monkeypatch):
     assert cli.main(["review", retry.name, *args]) == 0
     assert len(calls) == 2
     assert result(origin)["usage"]["unknown"] == result(retry)["usage"]["unknown"] == 1
+
+
+def test_check_id_resolves_to_original_and_cannot_bypass_tamper(tmp_path, monkeypatch):
+    monkeypatch.setattr("tests.test_phase_quick_review.store_pack", lambda *_: None)
+    source, calls, _ = setup_failure(tmp_path, monkeypatch, "Coder")
+    data = result(source)
+    assert data["review_cache_ready"] and data["review_checkpoint"] == source.name
+    assert cli.main(["review", source.name, "--output", str(tmp_path), "--check"]) == 0
+    check, = [p.parent for p in tmp_path.glob("*/result.json") if p.parent != source]
+    assert quick_review.resolve_source(tmp_path, check.name)[0] == source
+    (check / "result.json").write_text(json.dumps(dict(result(check), diff_sha256="0"*64)))
+    assert cli.main(["review", check.name, "--output", str(tmp_path), "--budget", ".5"]) == 1
+    assert not calls
+
+
+def test_retry_attempt_is_counted_once_and_ledger_gaps_are_not_accepted(tmp_path):
+    retry = dict(role="Coder", phase="connect", call=1)
+    row = dict(role="Coder", call=2, tokens=7, prompt=4, completion=3, pre_send_retry=retry)
+    end = dict(role="Reviewer", call=3, tokens=None)
+    old = dict(usage=dict(tokens=7, calls=3, unknown=1), active_role="Reviewer", transport_retry=retry)
+    ledger = tmp_path / "calls.jsonl"
+    ledger.write_text(json.dumps(row) + "\n" + json.dumps(end))
+    assert quick_review.verify_ledger(tmp_path, old) == end
+    for bad in (dict(row, call=1), dict(row, pre_send_retry=dict(retry, phase="read")),
+                dict(row, prompt=8), dict(row, tokens=None)):
+        ledger.write_text(json.dumps(bad) + "\n" + json.dumps(end))
+        with pytest.raises(ValueError):
+            quick_review.verify_ledger(tmp_path, old)

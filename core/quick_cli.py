@@ -264,6 +264,8 @@ def fix(args, out, scratch, summary):
     def observe(record):
         if locations:
             locations.observe(record)
+        if record.get("phase") == "coder" and record.get("action") == "revision_budget_borrowed":
+            summary["step_allocations"][-1].setdefault("borrowed", []).append(record["reason"])
         if record.get("phase") == "coder" and record.get("action") == "replace_text":
             counts = summary.setdefault("edit_counts", {})
             reason = record.get("edit_rejection")
@@ -325,6 +327,12 @@ def fix(args, out, scratch, summary):
             quality.freeze(root, data, issue=issue_text, generated=bool(args.reproduce and args.adaptive))
         text += "\n冻结复现用例（无需写入仓库）\n" + data.decode()
     if args.adaptive:
+        if not node:
+            from core.quick_acceptance import brief, scenarios
+            cases = scenarios(issue)
+            if cases:
+                summary["acceptance_cases"] = cases
+                text += brief(cases)
         text += ("\n限制计划步骤为简短要点。定位后尽早提交计划。"
                  "若已有冻结测试，请勿复制或修改它。优先只做最小源文件修改，避免重写整个文件。")
         if not node:
@@ -369,7 +377,8 @@ def fix(args, out, scratch, summary):
         if args.adaptive and not options.get("planner_hint"):
             # Stop a long investigation from consuming most of an economy run.
             left = args.max_calls - client.stats["calls"]
-            options["planner_steps"] = min(12, max(3, left // 3))
+            extra = int(bool(summary.get("acceptance_cases")) and left >= 18)
+            options["planner_steps"] = min(12, max(3, left // 3 + extra))
         summary.setdefault("planner_limits", []).append(
             4 if options.get("planner_hint") else options.get("planner_steps", 12))
         return service.plan_existing(tid, validate_scope=validate_scope, node=is_node, **options)
@@ -435,6 +444,24 @@ def export_result(store, tid, result, root, out, summary, focused):
             patch.write_bytes(data)
             summary["patch"] = patch.name
     summary["status"] = status
+    if status == "validation_failed" and summary.get("rounds"):
+        from core.quick_review import eligible
+        if eligible(summary):
+            summary["review_checkpoint"] = out.name
+            # Non-shallow or externally supplied checkouts may have no reusable pack.
+            from core.quick_cache import store_pack
+            repo, _ = issue_ref(summary["issue"])
+            key = hashlib.sha256(repo.lower().encode()).hexdigest()
+            cache = out.parent / ".repo-cache"
+            base = summary["base_commit"]
+            pack = cache / f"{key}-{base}.pack"
+            if pack.resolve() == pack and not pack.exists():
+                try:
+                    if git_run(root, ["rev-parse", "HEAD"]).stdout.strip() == base:
+                        store_pack(root, cache, key, base)
+                except (OSError, subprocess.SubprocessError, ValueError, RuntimeError):
+                    pass
+            summary["review_cache_ready"] = pack.resolve() == pack and pack.is_file()
     if (status != "awaiting_diff_approval" and not summary["rounds"]
             and result["diff_sha256"] == hashlib.sha256(b"").hexdigest()):
         summary["validation_state"] = "no_candidate"
@@ -603,9 +630,10 @@ def main(argv=None):
 def run_one(args, output=None):
     start = time.monotonic()
     if getattr(args, "command", None) == "review":
-        from core.quick_review import source_data
+        from core.quick_review import resolve_source
         try:
-            _, old = source_data(output.parent if output else args.output.resolve(), args.review_from)
+            origin, old = resolve_source(output.parent if output else args.output.resolve(), args.review_from)
+            args.review_from = origin.name
             if getattr(args, "url", old["issue"]) != old["issue"]:
                 raise ValueError("续审前原任务链接发生变化")
             args.url = old["issue"]

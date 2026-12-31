@@ -185,6 +185,8 @@ def blocked_candidate(data):
     if (final == last["diff_sha256"] and last.get("level") in ("L2", "L3")
             and last.get("public_exit") == 0 and last.get("repro_exit", 0) == 0
             and data.get("active_role") == "Reviewer" and data.get("reviewer_started")):
+        if data.get("review_checkpoint"):
+            return ("本地验证通过，审查中断", "没有有效的审查结论，重验并续审前不可审批或发布。")
         return ("本地验证通过，审查后未放行", "请核对审查记录和计划约束。补丁不可审批或发布。")
     return None
 
@@ -199,11 +201,16 @@ def diagnose(data):
         lines.append(f"仅恢复审查 · 原任务 {data['review_from']} · 原账本 {prior.get('tokens', 0)} tokens，"
                      f"未知 {prior.get('unknown', 0)} 次 · 本次单独计费，不重跑编码")
         if data.get("status") == "review_check_passed":
-            lines.append("续审预检通过，未调用模型。请使用原任务 ID 续审。")
+            lines.append("续审预检通过，未调用模型。使用原任务 ID 或本次预检 ID 续审时仍会重验。")
     if data.get("status") == "validation_failed":
         from core.quick_review import eligible
         if eligible(data):
             lines.append("可用 /review check 免费重验，/review 单独续审。用量未知时请核账后在新会话 /task 原任务ID。")
+            key = data.get("review_checkpoint", "")
+            if re.fullmatch("[a-f0-9]{12}", key):
+                lines.append(f"续审断点 {key} · 不会重新编码。使用相同输出根目录执行 issue2pr review {key} --check")
+                if data.get("review_cache_ready") is False:
+                    lines.append("未能保存基线对象包，续审前需要恢复原提交的缓存。")
     if error := data.get("model_error"):
         lines.append(f"第 {error['call']} 次模型请求失败 · {error['role']} · {error['kind']}，未确认该次用量。")
         if error["role"] == "Reviewer":
@@ -227,7 +234,10 @@ def diagnose(data):
         lines.append(f"第 {i} 轮 · 剩余 {budget['remaining']} 次 · Coder 上限 {budget['coder']} 次 · "
                      f"计划预留修订 {budget['revision']} 次、审查 {budget['review']} 次")
         if budget.get("edit_reserve"):
-            lines.append(f"仅在无成功修改且精确替换未命中时，可从修订预留中借用至多 {budget['edit_reserve']} 次。")
+            lines.append(f"未修改且已定向精读或替换未命中时，可借用至多 {budget['edit_reserve']} 次修订预算，"
+                         f"实际借用 {len(budget.get('borrowed', []))} 次。")
+        if "review_limit" in budget:
+            lines.append(f"审查前剩余 {budget['review_remaining']} 次，本轮审查上限 {budget['review_limit']} 次。")
     if data.get("repro_retry"):
         lines.append("首次复现无效，已请求一次修正 · " + data["repro_retry"])
     if data.get("handoff"):

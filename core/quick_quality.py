@@ -241,13 +241,18 @@ class Quality:
         full = (route == "full" or not self.repro or rounds > 0 or
                 (complex_plan and left >= 10 and self.summary["round_limit"] > 1))
         # One last request can review a tiny reproduced fix, but not a full investigation.
-        review = min(3, left - 2) if full and left >= 4 else int(not full and left >= 2)
+        multi_case = bool(self.summary.get("acceptance_cases"))
+        review = int(not full and left >= 2)
+        if full and left >= 4:
+            review = min(4 if multi_case and left >= 11 else 3, left - 2)
         spare = left - review
         # Leave a small read/edit/test window after a failed public check.
         revision = (min(4, spare // 3) if spare >= 7 and
                     rounds + 1 < self.summary["round_limit"] else 0)
         if revision and full and spare >= 10:
             revision = 4
+        if multi_case and revision and spare <= 11:
+            revision = min(3, revision)
         steps = max(1, min(15, spare - revision))
         self.summary.setdefault("step_allocations", []).append(dict(
             remaining=left, coder=steps, revision=revision, review=review))
@@ -256,9 +261,21 @@ class Quality:
             self.summary["step_allocations"][-1]["edit_reserve"] = min(2, 15 - steps, revision - 2)
         return steps
 
+    def reviewer_steps(self, client):
+        """Spend unused coding steps on inspection but keep room for a correction."""
+        budget = self.summary["step_allocations"][-1]
+        left = max(0, client.args.max_calls - client.stats["calls"])
+        # With few calls available, finish the present review before saving for a revision.
+        steps = min(left, max(3, left - budget["revision"]))
+        budget["review_remaining"] = left
+        budget["review_limit"] = min(8, steps)
+        return steps
+
     def brief_review(self, patch):
         import re
         reasons = []
+        if self.summary.get("acceptance_cases"):
+            reasons.append("多路径验收")
         if self.summary.get("routing") and self.summary["routing"][-1]["route"] == "full":
             reasons.append(self.summary["routing"][-1]["reason"])
         elif self.summary.get("mode") == "quality":
