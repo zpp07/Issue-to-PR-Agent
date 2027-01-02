@@ -75,6 +75,8 @@ def acceptance_notes(data):
                 rows.append("原候选补交审查 · " + ("已核对逐项引用" if record.get("coverage") else "未通过"))
         if record.get("gap"):
             rows.append("逐项审查未通过 · " + record["gap"])
+        for defect in record.get("defects", []):
+            rows.append("逐项否决 · " + defect)
         for item in record.get("coverage", []):
             test = f"frozen.py:{item['test_line']}" if item.get("test_line") else "无直接复现证据"
             rows.append(f"模型核对（非测试结果） · {record['cases'][item['id'] - 1]} · "

@@ -51,7 +51,7 @@ def test_review_sees_sibling_access_from_the_candidate_not_the_working_copy(tmp_
 @pytest.mark.parametrize("kind", ["missing", "duplicate", "invented", "empty", "unknown_line"])
 def test_incomplete_verdict_is_not_accepted(kind):
     record = dict(anchors={"a.py:2": "return value"}, cases=["a", "b"], omitted=0, frozen={"3": "run(a)"})
-    a = dict(id=1, location="a.py:2", reason="case a", test_line=3)
+    a = dict(id=1, satisfied=True, location="a.py:2", reason="case a", test_line=3)
     b = dict(a, id=2, reason="case b", test_line=0)
     bad = dict(missing=[a], duplicate=[a, a], invented=[a, dict(b, location="b.py:1")],
                empty=[a, dict(b, reason=" ")], unknown_line=[a, dict(b, test_line=45)])
@@ -69,8 +69,8 @@ def test_full_product_checks_input_evidence_even_after_green_tests(tmp_path, mon
     runner = FixtureRunner()
     monkeypatch.setattr(cli.quick_admission, "require_runtime", lambda paid: None)
     monkeypatch.setattr(cli, "prepare", lambda *_: runner)
-    coverage = [dict(id=1, location="buggy.py:1", reason="2 is even", test_line=0),
-                dict(id=2, location="buggy.py:1", reason="2 is positive", test_line=0)]
+    coverage = [dict(id=1, satisfied=True, location="buggy.py:1", reason="2 is even", test_line=0),
+                dict(id=2, satisfied=True, location="buggy.py:1", reason="2 is positive", test_line=0)]
     replies = iter([response("plan_finish", goal="fix", affected_files=["buggy.py"],
                              steps=["repair"], risks=[], allowed_commands=[]),
                     response("replace_text", path="buggy.py", old="x = 1", new="x = 2"),

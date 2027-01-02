@@ -5,7 +5,7 @@ import pytest
 
 from coder_reviewer import multi_agent_review, review_candidate
 from core.agent import run_agent
-from core.quick_acceptance import brief
+from core.quick_acceptance import brief, locations, scenarios
 from core.quick_quality import Quality, failure_kind
 from core.tools import ToolResult, build_tool_registry
 from tests.test_phase_quick_cli import response
@@ -56,7 +56,7 @@ def record():
 
 
 def verdict(**change):
-    a = dict(id=1, location="m.py:1", reason="case a", test_line=2)
+    a = dict(id=1, satisfied=True, location="m.py:1", reason="case a", test_line=2)
     b = dict(a, id=2, reason="case b", test_line=0)
     return response("review_finish", passed=True, issues=[], coverage=[a, {**b, **change}])
 
@@ -81,7 +81,7 @@ def test_single_correction_never_executes_invalid_verdict(change, field):
 
 @pytest.mark.parametrize("kind,limit,expected", [
     ("spent", 1, 2), ("invalid", 6, 3), ("read", 6, 3), ("text", 6, 2),
-    ("malformed_negative", 6, 2), ("silent", 6, 2), ("budget", 6, 2),
+    ("malformed_negative", 6, 2), ("malformed_item", 6, 2), ("silent", 6, 2), ("budget", 6, 2),
 ])
 def test_no_actionable_verdict_does_not_start_a_second_coder(kind, limit, expected):
     calls, roles, audit = [], [], record()
@@ -91,6 +91,8 @@ def test_no_actionable_verdict_does_not_start_a_second_coder(kind, limit, expect
                    choices=[NS(message=NS(content="looks good", tool_calls=[]))])
     if kind == "malformed_negative":
         first = response("review_finish", passed=False, issues="broken")
+    if kind == "malformed_item":
+        first = verdict(satisfied=False, test_line="wrong")
     if kind == "silent":
         first = response("review_finish", passed=False, issues=[])
     second = response("read_file", path="m.py") if kind == "read" else verdict(id=1)
@@ -118,6 +120,27 @@ def test_explicit_defect_goes_to_coder_with_fresh_review():
         verbose=False)
     assert passed and rounds == 2 and roles == ["Coder", "Reviewer"] * 2
     assert "correction" not in records[0] and "coverage" in records[1]
+
+
+def test_explicit_related_path_and_conflicting_verdict():
+    cases = scenarios(dict(body="~~~python\nprint(actions)\nprint(len(queue))\n~~~\n"
+                                "\x60other()\x60 has the same problem. A helper is \x60util()\x60."))
+    assert cases == ["other()", "print(actions)", "print(len(queue))"]
+    calls, audit = [], record()
+    passed, issues, usage = review_candidate(
+        fake([verdict(satisfied=False, reason="other still fails"), verdict()], calls),
+        build_tool_registry("review_finish"), lambda *_: "ok", "task", "m.py", "verified",
+        model="deepseek-flash", usage=None, review_limit=4, review_state={}, on_event=None, acceptance=audit)
+    assert not passed and issues == audit["defects"] and "other still fails" in issues[0]
+    assert "coverage" not in audit and "correction" not in audit and usage.total_tokens == 30
+
+
+def test_unchanged_branch_is_citable_only_from_new_side_of_diff(tmp_path):
+    patch = NS(diff="diff --git a/m.py b/m.py\n--- a/m.py\n+++ b/m.py\n@@ -20,4 +20,4 @@\n"
+                    " if decimal:\n     return floating\n else:\n-    return old\n+    return new\n")
+    anchors = locations(tmp_path, patch)
+    assert anchors["m.py:21"] == "return floating" and anchors["m.py:23"] == "return new"
+    assert "return old" not in anchors.values()
 
 
 def test_test_tools_return_only_after_a_real_mutation():

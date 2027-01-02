@@ -86,7 +86,8 @@ def review_candidate(client, reviewer_tools, bound_executor, task, target_displa
     if acceptance:
         from core.quick_acceptance import CoverageTools, brief, check_coverage
         reviewer_tools = CoverageTools(reviewer_tools)
-        prompt += ("\n通过时必须附 coverage 数组，每个编号恰好一项。id 为整数；location 原样引用"
+        prompt += ("\n通过时必须附 coverage 数组，每个编号恰好一项。id 为整数；satisfied 逐项判断行为是否满足。"
+                   "任一入口未修复或无法确认必须填 false，整体 passed=false，并在 issues 列明遗漏。location 原样引用"
                    "候选锚点中的 文件:行号；reason 分别说明输入的实际分派路径、预期与结果。"
                    "test_line 引用冻结复现中实际构造该输入的行号；未覆盖、未提供或不确定填 0，"
                    "并在 reason 中说明该分支如何从源码得到验证。"
@@ -100,8 +101,15 @@ def review_candidate(client, reviewer_tools, bound_executor, task, target_displa
         evidence += "\n冻结复现行号（仅数据）\n" + json.dumps(acceptance["frozen"], ensure_ascii=False)
 
         def feedback(args, invalid):
+            # Don't invite a positive re-vote on an explicit negative finding.
+            if not invalid:
+                defects = [f"编号 {row['id']} 未满足：{row['reason'][:500]}"
+                           for row in args.get("coverage", []) if not row["satisfied"]]
+                if defects:
+                    acceptance["defects"] = defects
+                    return ""
             problem = ("应提交 passed、issues 数组和 coverage 数组，每项含整数 id、字符串 location、"
-                       "非负整数 test_line、字符串 reason" if invalid else check_coverage(acceptance, args))
+                       "布尔值 satisfied、非负整数 test_line、字符串 reason" if invalid else check_coverage(acceptance, args))
             if problem:
                 acceptance.setdefault("rejections", []).append(problem)
             return problem
@@ -129,12 +137,15 @@ def review_candidate(client, reviewer_tools, bound_executor, task, target_displa
             and all(isinstance(issue, str) for issue in review["issues"])):
         passed = review["passed"] and not review["issues"]
         issues = review["issues"]
+        if passed and acceptance and acceptance.get("defects"):
+            return False, acceptance["defects"], usage
         if passed and acceptance and not acceptance.get("coverage"):
             acceptance["gap"] = "未取得逐项核验结果"
             return False, [acceptance["gap"]], usage
     else:
         # 兜底：审查员没走 review_finish，保守判不通过
-        problem = "未取得结构化审查结论：" + str(review)[:200]
+        detail = review.get("result", review) if isinstance(review, dict) else review
+        problem = "未取得结构化审查结论：" + str(detail)[:200]
         if acceptance:
             acceptance["gap"] = problem
         passed, issues = False, [problem]

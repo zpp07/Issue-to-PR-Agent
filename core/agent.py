@@ -373,6 +373,10 @@ def run_agent(
             if review_feedback and name == "review_finish" and not rejected_as_unavailable:
                 if len(tool_calls) != 1:
                     problem = "审查结论须单独提交"
+                elif (invalid_args and isinstance(args, dict) and isinstance(args.get("coverage"), list)
+                      and any(isinstance(row, dict) and row.get("satisfied") is False
+                              for row in args["coverage"])):
+                    problem = "逐项结论存在否决且格式不合法，停止审查"
                 elif isinstance(args, dict) and args.get("passed") is True and args.get("issues", []) == []:
                     problem = review_feedback(args, invalid_args)
                     can_correct = not correcting_review and step + 1 < max_steps
