@@ -118,6 +118,8 @@ python service_http.py --open --fake-publisher
 
 ## 补丁真的修好了吗？
 
+**[四仓原用例复测](benchmark/reports/cli_replay4/README.md)**　修复两类异常复现误拦后，均衡模式交付且三项通过 **4/4**，经济模式 **2/4**。经济模式有一份补丁通过全部公开测试，却漏掉题面明确提到的另一条执行路径。补强逐项审查后单独复测两条失败任务，结果单列。已知题复测不代表新仓泛化能力。[离线复算](benchmark/reports/cli_replay4/verify.py)
+
 **[新版复测与 4 个新仓库对照](benchmark/reports/cli_followup4/README.md)**　旧题 10 个失败组合中有 6 个重新运行后交付并通过。新题首轮经济模式 **2/4**、均衡模式 **1/4**、Claude Code 受限工具循环 **4/4**。两题的异常复现写法阻塞了模型调用。改写断言后的诊断补丁均通过原版复现，单列记录，未回填首轮成绩。[离线复算](benchmark/reports/cli_followup4/verify.py)
 
 **[8 个新仓库盲测](benchmark/reports/cli_blind8/README.md)**　同一模型、固定定向测试，每组每题只跑一次。经济模式交付 3 份、三项全过 **2/8**，均衡模式交付 5 份、全过 **4/8**，Claude Code 受限工具循环全过 **8/8**。两种产品模式都漏掉了 semver 的第二条输入路径。另有一份连接中断后未审查的补丁在事后复查中全过，仍计为未交付。[逐题记录](benchmark/reports/cli_blind8/records.json) · [离线复算](benchmark/reports/cli_blind8/verify.py)
