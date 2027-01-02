@@ -1,0 +1,1268 @@
+{
+  "head": "e79e8f07c5b8c61448dfccc79319efd73e97a5ab",
+  "model": "deepseek-flash",
+  "limits": {
+    "product": {
+      "calls": 20,
+      "tokens": 200000,
+      "yuan": 1,
+      "rounds": 2
+    },
+    "claude": {
+      "turns": 20,
+      "usd": 0.5,
+      "verify": 3
+    }
+  },
+  "freeze_sha256": "8b86fb3799eb0b9c1f3bb615216f267347e14a013b5b8a3261f38b3f01f779fd",
+  "cases": [
+    {
+      "issue": "https://github.com/jmespath/jmespath.py/issues/424",
+      "base": "2812594e69d43098ef60f81f4efc404c071b0418",
+      "image": "sha256:688081222e7d2a8aeb4bdcec04bd9fe1b58236f1f835fc850fba8284d5b45abc",
+      "public": [
+        "tests/test_functions.py",
+        "tests/test_search.py",
+        "tests/test_custom_functions.py"
+      ],
+      "pkg": "jmespath",
+      "sha256": {
+        "provided.py": "4ba8b6f7bea3f9b99bcc3ed08657620131712ffd42778914a2fe5e95c1afedba",
+        "accept.py": "c417f7c4024057843f803932a9a562a7f0501d5917cb64d1f4a99af77a437b76",
+        "issue.json": "873774b2261bb834a6d294ab97e88dcecc5f16692c54cb529b9e4988e8df5505"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "a0fcdf057be4285441adf9e214a4ed63cd940da984345556c7e4a15c43d8f15b",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "fb5a2515207b93af1ebbafc00090d05c97739be6f58ed2769094f18dddea16f3",
+          "counts": {
+            "cases": 11,
+            "collected": 11,
+            "passed": 10,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "0d4c7d9eb11b83d3ccbbe892ff21b14e9a5589eb9c83efbeb856293b5257e081",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "TypeError",
+              "line": 6,
+              "origin": false,
+              "missing_exception": false,
+              "callee": "search",
+              "source": "jmespath/__init__.py"
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "22db169f6052057bf9225746ab673c26f17da48db2611bf02cc94e2cd1abbc2a",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "TypeError",
+              "line": 12,
+              "origin": false,
+              "missing_exception": false,
+              "callee": "search",
+              "source": "jmespath/__init__.py"
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "invalid_reproduction",
+          "reason": "第 6 行 TypeError，没有命中行为断言或预期异常检查",
+          "result_sha256": "092ab18743ba580369df9d468c9bb52bf866f6aada6bf0d858ad9224df08ac57",
+          "tokens": 0,
+          "calls": 0,
+          "estimate_cny": 0,
+          "unknown": 0,
+          "errors": [],
+          "roles": {},
+          "usage": {
+            "input": 0,
+            "output": 0
+          },
+          "validation": [],
+          "acceptance": [],
+          "run_log_sha256": "3afa97a3e4ea897f8894d4d0d1bb130eb6e8dfaab30ea998304f9f2645d950cc",
+          "seconds": 13.531
+        },
+        "balanced": {
+          "status": "invalid_reproduction",
+          "reason": "第 6 行 TypeError，没有命中行为断言或预期异常检查",
+          "result_sha256": "5d1e6e9f0fabb9806286f154cc3dd7ab8b335d1b05792d33af6afef7559aabbd",
+          "tokens": 0,
+          "calls": 0,
+          "estimate_cny": 0,
+          "unknown": 0,
+          "errors": [],
+          "roles": {},
+          "usage": {
+            "input": 0,
+            "output": 0
+          },
+          "validation": [],
+          "acceptance": [],
+          "run_log_sha256": "5344222fe0102e57909c0697356ded5d66ffdaa603b5ebd224ac65a90fcff978",
+          "seconds": 13.547
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 36624,
+          "usage": {
+            "input_tokens": 8204,
+            "output_tokens": 1924,
+            "cache_read_input_tokens": 26496,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 6,
+          "cli_usd": 0.102368,
+          "input_sha256": "a5b250b869a7455f8ad1778e1cb4e6ac08ad195fce5f06c7a818353df4ebd7c6",
+          "result_sha256": "080e792d7a6630c7edacb3c2e7f7ddcaeaa6b1346a48daf286a65dfd21edd78d",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "b0d09e6fc61c6e8f78f05dc8c937d7daa397663a5acd1de51738fc8556160901",
+          "source_tree": "3578a8598d4831af6eb0926cb1bf0f306b032774",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 11,
+                "collected": 11,
+                "passed": 10,
+                "failed": 0
+              },
+              "record_sha256": "bcf99955d6a086ae9d5535eccbaedc5a14a07e49023291f084a58c5558ff60d9",
+              "snapshot": "41e25e66626f8cbce7da62745388dcbc0430e97910bc796173dc8fb57d77abb7"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "445d44bea91b028d74c5b5d09fbd9b6ff080d0361cb3701d0fe15411dfe5dae6",
+              "snapshot": "41e25e66626f8cbce7da62745388dcbc0430e97910bc796173dc8fb57d77abb7"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "25a2ae81e145dce4a7aea4c0ea808bde7fea0a7f5fb52aac4b7a890cced8a4ee",
+              "snapshot": "41e25e66626f8cbce7da62745388dcbc0430e97910bc796173dc8fb57d77abb7"
+            }
+          },
+          "run_log_sha256": "20589d4d123d1cf15a00de4f7328c90d5156b624a38c5ac6d394397a4adacddc",
+          "seconds": 33.25
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/python-humanize/humanize/issues/602",
+      "base": "7eb13c93afd33ad312d379383308c93bbd44bd1e",
+      "image": "sha256:ca490d2dbbeaf2e423b29635cbe4d3da4f765fb46d06040115e55eeab8d92cde",
+      "public": [
+        "tests/test_number.py"
+      ],
+      "pkg": "src/humanize",
+      "sha256": {
+        "provided.py": "0df3daacfd64662e6b4adc3c7214aaf94d731d9fc1d00f479a05123799f0b296",
+        "accept.py": "d9ed106717fd3ef9125e43e63036ed89dce15959c091f7d302d83ff66a7a6005",
+        "issue.json": "9bf87d0d7a5a3c6948c61311d365a3f8991c65dcaddfead82ff32e9a7717027a"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "21ed27558154aba820240bab864fcf1427c8049d9d5e4ec6b1345933ea7736e4",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "82d2b4efd9fc3ad6619a370ffeb6924828fe79f39f26f1a426395343d053f2c3",
+          "counts": {
+            "cases": 241,
+            "collected": 241,
+            "passed": 241,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "ab626695957dc404c5013543a6496e49207cd1a94402ae13dbffc083c7135a4b",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 4,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "e2cffdfe099f1b9535eb44fdf769bb4ed3a29b1ff9e4f273e6dd896f45c28587",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 7,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 42733,
+            "output": 2833
+          },
+          "tokens": 45566,
+          "unknown": 0,
+          "calls": 10,
+          "estimate_cny": 0.10813,
+          "errors": [],
+          "result_sha256": "1591f9bfdbefb12485aa35e56420c1f0409e86d4e195c11e32bfe9d1b9d54930",
+          "ledger_sha256": "848b115c2111aded2347570716221ebb9cbffabc45984a95ba5f666daeeaf789",
+          "roles": {
+            "Planner": {
+              "calls": 4,
+              "tokens": 17096,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 4,
+              "tokens": 18049,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 2,
+              "tokens": 10421,
+              "unknown": 0
+            }
+          },
+          "review_mode": "完整只读审查 · 多路径验收、需要逐项核对多条验收路径",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 16,
+              "coder": 8,
+              "revision": 4,
+              "review": 4,
+              "edit_reserve": 2,
+              "review_remaining": 12,
+              "review_limit": 8
+            }
+          ],
+          "routing": [
+            "full"
+          ],
+          "rejections": {},
+          "validation": [
+            {
+              "tree": "84782dde87335546375606f531a7a99b2267460e",
+              "diff_sha256": "053f86a4e5d4555f0a177300714424ea14f09b5ab297cfcc4a3bfd1e4086467d",
+              "public_exit": 0,
+              "collected": 241,
+              "passed": 241,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "053f86a4e5d4555f0a177300714424ea14f09b5ab297cfcc4a3bfd1e4086467d",
+          "report_sha256": "010db4feec5f637ad3cb8c74b95e28905d99ff0a13e89e1c2f85334bc4c55cce",
+          "source_tree": "84782dde87335546375606f531a7a99b2267460e",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 241,
+                "collected": 241,
+                "passed": 241,
+                "failed": 0
+              },
+              "record_sha256": "8b006442a1c8a851d26306729b9af471e85b273ce4d65b93e72ecec2779f9fdf",
+              "snapshot": "c7dc01d34a094c2e7fa5aa0aafdb266768e27ee6f77d6b27073b50443775b3ce"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "d7fee656a45d30ac703a7abf7035fd13b70bc6b2a8d83fbc333881effc8edff5",
+              "snapshot": "c7dc01d34a094c2e7fa5aa0aafdb266768e27ee6f77d6b27073b50443775b3ce"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "b1d211de5a98724f09cba35a097b50ece6d6502e469263a0403315f9057bafa3",
+              "snapshot": "c7dc01d34a094c2e7fa5aa0aafdb266768e27ee6f77d6b27073b50443775b3ce"
+            }
+          },
+          "acceptance": [
+            {
+              "tree": "84782dde87335546375606f531a7a99b2267460e",
+              "count": 2,
+              "omitted": 0,
+              "gap": null,
+              "coverage": [
+                {
+                  "id": 1,
+                  "location": "src/humanize/number.py:187",
+                  "test_line": 4
+                },
+                {
+                  "id": 2,
+                  "location": "src/humanize/number.py:187",
+                  "test_line": 0
+                }
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "action": "agent_exit",
+              "exit_reason": "finish",
+              "phase": "coder",
+              "round": 1
+            },
+            {
+              "action": "review_finish",
+              "phase": "reviewer",
+              "round": 1,
+              "status": "ok",
+              "step": 1
+            },
+            {
+              "action": "agent_exit",
+              "exit_reason": "finish",
+              "phase": "reviewer",
+              "round": 1
+            }
+          ],
+          "run_log_sha256": "3d1e36f123abe05df711effcd57bd0a602e8504c4b5027205f2ae5b3ee35eb0d",
+          "seconds": 64.625
+        },
+        "balanced": {
+          "status": "validation_failed",
+          "reason": null,
+          "usage": {
+            "input": 103850,
+            "output": 3173
+          },
+          "tokens": 107023,
+          "unknown": 0,
+          "calls": 20,
+          "estimate_cny": 0.233084,
+          "errors": [],
+          "result_sha256": "aabc623ddd975af01ea1f0829ad4098b9e3bf6d3c2bfdafb8f14fea10e00acc6",
+          "ledger_sha256": "fcf31c3c373000a2de6cdb5a15efaaa66a25520983eacff20fc443314145ea51",
+          "roles": {
+            "Planner": {
+              "calls": 6,
+              "tokens": 25521,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 10,
+              "tokens": 56686,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 4,
+              "tokens": 24816,
+              "unknown": 0
+            }
+          },
+          "review_mode": "完整只读审查 · 多路径验收、需要逐项核对多条验收路径",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 14,
+              "coder": 7,
+              "revision": 3,
+              "review": 4,
+              "edit_reserve": 1,
+              "review_remaining": 7,
+              "review_limit": 4
+            },
+            {
+              "remaining": 3,
+              "coder": 3,
+              "revision": 0,
+              "review": 0
+            }
+          ],
+          "routing": [
+            "full"
+          ],
+          "rejections": {
+            "run_command": 2,
+            "read_file": 1,
+            "run_tests": 1
+          },
+          "validation": [
+            {
+              "tree": "84782dde87335546375606f531a7a99b2267460e",
+              "diff_sha256": "053f86a4e5d4555f0a177300714424ea14f09b5ab297cfcc4a3bfd1e4086467d",
+              "public_exit": 0,
+              "collected": 241,
+              "passed": 241,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "posthoc_unapproved": {
+            "patch_sha256": "053f86a4e5d4555f0a177300714424ea14f09b5ab297cfcc4a3bfd1e4086467d",
+            "source_tree": "84782dde87335546375606f531a7a99b2267460e",
+            "checks": {
+              "public": {
+                "exit": 0,
+                "counts": {
+                  "cases": 241,
+                  "collected": 241,
+                  "passed": 241,
+                  "failed": 0
+                },
+                "record_sha256": "050479e3956a9d3e0520b262d87cc548edc8d3f8f59386d33e3135d4c813ccc4",
+                "snapshot": "c7dc01d34a094c2e7fa5aa0aafdb266768e27ee6f77d6b27073b50443775b3ce"
+              },
+              "provided": {
+                "exit": 0,
+                "counts": {
+                  "cases": 1,
+                  "collected": 1,
+                  "passed": 1,
+                  "failed": 0
+                },
+                "record_sha256": "7bc5bcf1c1a19ee07101c4613abd3c80163d464ea3de1e4b18fa6cbbd5289d70",
+                "snapshot": "c7dc01d34a094c2e7fa5aa0aafdb266768e27ee6f77d6b27073b50443775b3ce"
+              },
+              "accept": {
+                "exit": 0,
+                "counts": {
+                  "cases": 1,
+                  "collected": 1,
+                  "passed": 1,
+                  "failed": 0
+                },
+                "record_sha256": "d4ed112a61821e2554b4582e5c9a6b7c793525350a0587855c323e81700b6d58",
+                "snapshot": "c7dc01d34a094c2e7fa5aa0aafdb266768e27ee6f77d6b27073b50443775b3ce"
+              }
+            }
+          },
+          "acceptance": [
+            {
+              "tree": "84782dde87335546375606f531a7a99b2267460e",
+              "count": 2,
+              "omitted": 0,
+              "gap": "逐项核验的编号重复、行号不属于候选证据或缺少行为解释",
+              "coverage": []
+            }
+          ],
+          "trace": [
+            {
+              "action": "run_command",
+              "phase": "coder",
+              "round": 1,
+              "status": "rejected",
+              "step": 4
+            },
+            {
+              "action": "agent_exit",
+              "exit_reason": "finish",
+              "phase": "coder",
+              "round": 1
+            },
+            {
+              "action": "read_file",
+              "phase": "reviewer",
+              "round": 1,
+              "status": "rejected",
+              "step": 2
+            },
+            {
+              "action": "review_finish",
+              "phase": "reviewer",
+              "round": 1,
+              "status": "ok",
+              "step": 3
+            },
+            {
+              "action": "agent_exit",
+              "exit_reason": "finish",
+              "phase": "reviewer",
+              "round": 1
+            },
+            {
+              "action": "run_command",
+              "phase": "coder",
+              "round": 2,
+              "status": "rejected",
+              "step": 1
+            },
+            {
+              "action": "run_tests",
+              "phase": "coder",
+              "round": 2,
+              "status": "rejected",
+              "step": 2
+            },
+            {
+              "action": "agent_exit",
+              "exit_reason": "max_steps_no_patch",
+              "phase": "coder",
+              "round": 2
+            }
+          ],
+          "run_log_sha256": "87000495dddbf10df6ac3a9ff8e71afb25cb2813fd8e8f5552ec595a1857315f",
+          "seconds": 81.797
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 45273,
+          "usage": {
+            "input_tokens": 8400,
+            "output_tokens": 1417,
+            "cache_read_input_tokens": 35456,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 7,
+          "cli_usd": 0.095153,
+          "input_sha256": "1cde4f7f2d355783d7c00c2a95ff04536c81dda95129f423d6dbdc2e40a65877",
+          "result_sha256": "b86b7af60d48ffed87633ba2175ed16a059c6b3a6c18cf890b6d6f6e09c9b3f4",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "053f86a4e5d4555f0a177300714424ea14f09b5ab297cfcc4a3bfd1e4086467d",
+          "source_tree": "84782dde87335546375606f531a7a99b2267460e",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 241,
+                "collected": 241,
+                "passed": 241,
+                "failed": 0
+              },
+              "record_sha256": "58ee8f272ee709ad7e25ce4d4f2829172964631d5efd0299988bf3f17c46a2eb",
+              "snapshot": "c7dc01d34a094c2e7fa5aa0aafdb266768e27ee6f77d6b27073b50443775b3ce"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "4221f93383c53aa82b3a81096efb2d30aa893009d03e82b4eada7b17c14b0799",
+              "snapshot": "c7dc01d34a094c2e7fa5aa0aafdb266768e27ee6f77d6b27073b50443775b3ce"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "3a6993f0ad3e88e156ff68e78e596272c276a2b46be6126850664ae97673ca3c",
+              "snapshot": "c7dc01d34a094c2e7fa5aa0aafdb266768e27ee6f77d6b27073b50443775b3ce"
+            }
+          },
+          "run_log_sha256": "02821549d8dfae0569810fc582c275bcc55a753e4160999b22f4ead70ea32cfa",
+          "seconds": 42.14
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/dbader/schedule/issues/687",
+      "base": "82a43db1b938d8fdf60103bd41f329e06c8d3651",
+      "image": "sha256:ba49dad32e10b83c787467947ceaa10491566be48c09480d57b1567659a740c8",
+      "public": [
+        "test_schedule.py"
+      ],
+      "pkg": "schedule",
+      "sha256": {
+        "provided.py": "f10aba0b0f33bd1351bf95371cce2fca3ae7c5bed4a79f1749b23941a24552ec",
+        "accept.py": "e03e32fbbc3a664934acfdb8e1e3785a62c0bf45bd36b50836fd06747b381bdb",
+        "issue.json": "a2228b5658b4e64aba994dd3fa6ba9a51d2686222c9b4433863c2477a7813223"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "2f22eaf6e4daa4c1446e31c0483521c145e06da7af4a2fe6fe1e7d0fd4146be2",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "4af1ef881911c9acb110a5e7df4acacf49d4ed50d562207bbb63618b176be1a1",
+          "counts": {
+            "cases": 81,
+            "collected": 81,
+            "passed": 81,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "c871bbba7615c616ae93009e733918582f9a2400ffa1f9cd18e29f22721e5619",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 12,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "270eb479d047f50d6b7aa9c9282da14bcc858357e68c8d21c5d9f9918f5c73c7",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "AssertionError",
+              "line": 20,
+              "origin": true,
+              "missing_exception": false
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 103857,
+            "output": 3041
+          },
+          "tokens": 106898,
+          "unknown": 0,
+          "calls": 17,
+          "estimate_cny": 0.232042,
+          "errors": [],
+          "result_sha256": "eb890281bc0c117e253cfa4409d477eff57198bbf0111ecdd99f8c06a9085b57",
+          "ledger_sha256": "901dc8fcf837ef30f98b45983eea464dfed854448988a6538799ed9eb09125c0",
+          "roles": {
+            "Planner": {
+              "calls": 6,
+              "tokens": 38896,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 7,
+              "tokens": 40959,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 4,
+              "tokens": 27043,
+              "unknown": 0
+            }
+          },
+          "review_mode": "完整只读审查 · 多路径验收、需要逐项核对多条验收路径",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 14,
+              "coder": 7,
+              "revision": 3,
+              "review": 4,
+              "edit_reserve": 1,
+              "review_remaining": 7,
+              "review_limit": 4
+            }
+          ],
+          "routing": [
+            "full"
+          ],
+          "rejections": {
+            "read_file": 3
+          },
+          "validation": [
+            {
+              "tree": "3ca748ed18932049e3b4d3b025a58d9c0752e637",
+              "diff_sha256": "0a5884d73e4f8c1e4948b5d56dd87339ec531d9db8fad2b7d452686d2d2c6085",
+              "public_exit": 0,
+              "collected": 81,
+              "passed": 81,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "0a5884d73e4f8c1e4948b5d56dd87339ec531d9db8fad2b7d452686d2d2c6085",
+          "report_sha256": "7ae5cc2aa650ec3723233479c4969b9635fccd3bd39a81e322653daa4b5e1df7",
+          "source_tree": "3ca748ed18932049e3b4d3b025a58d9c0752e637",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 81,
+                "collected": 81,
+                "passed": 81,
+                "failed": 0
+              },
+              "record_sha256": "c1eb97ad526352081ea43d32020a13d73fd9b52390db79e6e5e6f027a10c7a19",
+              "snapshot": "09c90c31a46345391e2a47f67a757677fd8c022b28f12db1fd5df9f17ed3fa13"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "31d8b335e2ad252151103b9c46fb51b4084878316e3d968a0b25d1c789dfbc94",
+              "snapshot": "09c90c31a46345391e2a47f67a757677fd8c022b28f12db1fd5df9f17ed3fa13"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "46d88144c46c2dcef3541d101e985d4315eccea803981d47095b0247ea202d78",
+              "snapshot": "09c90c31a46345391e2a47f67a757677fd8c022b28f12db1fd5df9f17ed3fa13"
+            }
+          },
+          "acceptance": [
+            {
+              "tree": "3ca748ed18932049e3b4d3b025a58d9c0752e637",
+              "count": 2,
+              "omitted": 0,
+              "gap": null,
+              "coverage": [
+                {
+                  "id": 1,
+                  "location": "schedule/__init__.py:99",
+                  "test_line": 12
+                },
+                {
+                  "id": 2,
+                  "location": "schedule/__init__.py:101",
+                  "test_line": 0
+                }
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "action": "agent_exit",
+              "exit_reason": "max_steps_unverified_patch",
+              "phase": "coder",
+              "round": 1
+            },
+            {
+              "action": "read_file",
+              "phase": "reviewer",
+              "round": 1,
+              "status": "rejected",
+              "step": 0
+            },
+            {
+              "action": "read_file",
+              "phase": "reviewer",
+              "round": 1,
+              "status": "rejected",
+              "step": 1
+            },
+            {
+              "action": "read_file",
+              "phase": "reviewer",
+              "round": 1,
+              "status": "rejected",
+              "step": 2
+            },
+            {
+              "action": "review_finish",
+              "phase": "reviewer",
+              "round": 1,
+              "status": "ok",
+              "step": 3
+            },
+            {
+              "action": "agent_exit",
+              "exit_reason": "finish",
+              "phase": "reviewer",
+              "round": 1
+            }
+          ],
+          "run_log_sha256": "f454116586b5f9ff84096b191455ab29b90855173b2750d2f33249806fffc9d2",
+          "seconds": 71.735
+        },
+        "balanced": {
+          "status": "awaiting_diff_approval",
+          "reason": null,
+          "usage": {
+            "input": 106181,
+            "output": 3268
+          },
+          "tokens": 109449,
+          "unknown": 0,
+          "calls": 17,
+          "estimate_cny": 0.238506,
+          "errors": [],
+          "result_sha256": "d837e161c770b4669da5b94631afdf6dc79441f1f8250f770550dfd9211e0918",
+          "ledger_sha256": "535dfb08af574b1b28c174a3043a9bbfb9260d2669305e144ca9733db04912e0",
+          "roles": {
+            "Planner": {
+              "calls": 6,
+              "tokens": 27743,
+              "unknown": 0
+            },
+            "Coder": {
+              "calls": 4,
+              "tokens": 22808,
+              "unknown": 0
+            },
+            "Reviewer": {
+              "calls": 7,
+              "tokens": 58898,
+              "unknown": 0
+            }
+          },
+          "review_mode": "完整只读审查 · 多路径验收、需要逐项核对多条验收路径",
+          "economy_early_stop": false,
+          "allocation": [
+            {
+              "remaining": 14,
+              "coder": 7,
+              "revision": 3,
+              "review": 4,
+              "edit_reserve": 1,
+              "review_remaining": 10,
+              "review_limit": 7
+            }
+          ],
+          "routing": [
+            "full"
+          ],
+          "rejections": {
+            "search_code": 2
+          },
+          "validation": [
+            {
+              "tree": "aca28c2b6bd330e957317f0f39bf79a7b704f243",
+              "diff_sha256": "71c275390ee47b86da114cfb9b9bf6b419f7411ee6ae206d3160d4a00b2ee6a8",
+              "public_exit": 0,
+              "collected": 81,
+              "passed": 81,
+              "failed": 0,
+              "repro_exit": 0,
+              "level": "L3"
+            }
+          ],
+          "patch_sha256": "71c275390ee47b86da114cfb9b9bf6b419f7411ee6ae206d3160d4a00b2ee6a8",
+          "report_sha256": "6c3448e1f32400135b1668956294f4685722b4c1020ac5013bee8aca835c2fd4",
+          "source_tree": "aca28c2b6bd330e957317f0f39bf79a7b704f243",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 81,
+                "collected": 81,
+                "passed": 81,
+                "failed": 0
+              },
+              "record_sha256": "17e644332759b4ac50b1e0dea9a6f0f072c537769bfffc2e5e5040e52b29f98b",
+              "snapshot": "f85367060781f5a9409726f1551f1da2d4d0a8a76fad77714c9e08a2d61dec36"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "b1e75f7fe366b5be3e3a7b8cd2847bbd36461d3597ba2d9b307c3eecfdf0e2d7",
+              "snapshot": "f85367060781f5a9409726f1551f1da2d4d0a8a76fad77714c9e08a2d61dec36"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "012e74124e8b6ff72d4b2a1609aa9728d5cb0a27ef57760719662b9002132540",
+              "snapshot": "f85367060781f5a9409726f1551f1da2d4d0a8a76fad77714c9e08a2d61dec36"
+            }
+          },
+          "acceptance": [
+            {
+              "tree": "aca28c2b6bd330e957317f0f39bf79a7b704f243",
+              "count": 2,
+              "omitted": 0,
+              "gap": null,
+              "coverage": [
+                {
+                  "id": 1,
+                  "location": "schedule/__init__.py:102",
+                  "test_line": 11
+                },
+                {
+                  "id": 2,
+                  "location": "schedule/__init__.py:103",
+                  "test_line": 0
+                }
+              ]
+            }
+          ],
+          "trace": [
+            {
+              "action": "agent_exit",
+              "exit_reason": "finish",
+              "phase": "coder",
+              "round": 1
+            },
+            {
+              "action": "search_code",
+              "phase": "reviewer",
+              "round": 1,
+              "status": "rejected",
+              "step": 5
+            },
+            {
+              "action": "search_code",
+              "phase": "reviewer",
+              "round": 1,
+              "status": "rejected",
+              "step": 5
+            },
+            {
+              "action": "review_finish",
+              "phase": "reviewer",
+              "round": 1,
+              "status": "ok",
+              "step": 6
+            },
+            {
+              "action": "agent_exit",
+              "exit_reason": "finish",
+              "phase": "reviewer",
+              "round": 1
+            }
+          ],
+          "run_log_sha256": "17bc75908b83c269fe679d763f42cbfea55a9f400bccb58c8a6e97101ef96a44",
+          "seconds": 60.094
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 46251,
+          "usage": {
+            "input_tokens": 14427,
+            "output_tokens": 976,
+            "cache_read_input_tokens": 30848,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 6,
+          "cli_usd": 0.111959,
+          "input_sha256": "363ab79f07b964eb07187d788a4b14f598d0e482c92852f831a29b51a14d48e0",
+          "result_sha256": "f750c0c105a05d38971d80ee2b5ae288586264338d4d86ad669aff90b8201ec5",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "700ad0e58c0abefc89a02950f5d535a97015038416f53994ba24d3b295337572",
+          "source_tree": "f57a9d76baa2705a04471d3023639770144acbd2",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 81,
+                "collected": 81,
+                "passed": 81,
+                "failed": 0
+              },
+              "record_sha256": "be889185ee8c534535ec16d5e4e847f0180883bdedcb1594c0cda9c18515bd1d",
+              "snapshot": "a98caabcb5a0566979f6c2641d46b927df3717c841ab5847356f8b9d0250463d"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "14ee34050de1149d250cd27a8af781922ec10af40fb78836d1795e14857d3ae6",
+              "snapshot": "a98caabcb5a0566979f6c2641d46b927df3717c841ab5847356f8b9d0250463d"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "038504932c786e679cb2ff7a8cfc1a6fe38e2a91b6770ff7ede071369dde5dd4",
+              "snapshot": "a98caabcb5a0566979f6c2641d46b927df3717c841ab5847356f8b9d0250463d"
+            }
+          },
+          "run_log_sha256": "28297c8010d321077025299a6d18b9b6a2689326661311baafd12e3ed63730c9",
+          "seconds": 29.453
+        }
+      }
+    },
+    {
+      "issue": "https://github.com/python-hyper/h11/issues/214",
+      "base": "db194cfc436a6f803cc5f0640029f5453d025f0e",
+      "image": "sha256:688081222e7d2a8aeb4bdcec04bd9fe1b58236f1f835fc850fba8284d5b45abc",
+      "public": [
+        "h11/tests/test_headers.py",
+        "h11/tests/test_events.py"
+      ],
+      "pkg": "h11",
+      "sha256": {
+        "provided.py": "07745a8b087683751bd21b0b67211e946c751fd0ba242ec4e04ca15964bd004a",
+        "accept.py": "0ba211cba56e9c155117936bcc871a724e211b4166a26b72baec415b0afe43a0",
+        "issue.json": "be9e795a5862c7e490f82fd9642d2d4dc10953f7d4364f77ccd9b816717d0a07"
+      },
+      "baseline": {
+        "origin": {
+          "hash": "c669fe9471edd258024e28818137a18d371458b7eff81d7f813efce3e3b40966",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-public": {
+          "hash": "14aafa9be75dd3149d5cae411ece7f036bb5ad9fbba2ffe4b8183148983f32b1",
+          "counts": {
+            "cases": 6,
+            "collected": 6,
+            "passed": 6,
+            "failed": 0
+          },
+          "code": 0
+        },
+        "base-provided": {
+          "hash": "1c8abe6fe2206c815d846bb8ebe54bda892efd30713665cc2ac39941a05dfcbc",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "TypeError",
+              "line": 6,
+              "origin": false,
+              "missing_exception": false,
+              "callee": "__eq__",
+              "source": "h11/_headers.py"
+            }
+          },
+          "code": 1
+        },
+        "base-accept": {
+          "hash": "d543dcde3985b54c9d7ad119640e2ac0faef35558e3d938054488abe8623aaa0",
+          "counts": {
+            "cases": 1,
+            "collected": 1,
+            "passed": 0,
+            "failed": 1,
+            "failure": {
+              "phase": "call",
+              "error": "TypeError",
+              "line": 12,
+              "origin": false,
+              "missing_exception": false,
+              "callee": "__eq__",
+              "source": "h11/_headers.py"
+            }
+          },
+          "code": 1
+        }
+      },
+      "runs": {
+        "economy": {
+          "status": "invalid_reproduction",
+          "reason": "第 6 行 TypeError，没有命中行为断言或预期异常检查",
+          "result_sha256": "9e5269bac77e34a35e4e1d9528297aa9675e25170917bba89770410fd82b4b27",
+          "tokens": 0,
+          "calls": 0,
+          "estimate_cny": 0,
+          "unknown": 0,
+          "errors": [],
+          "roles": {},
+          "usage": {
+            "input": 0,
+            "output": 0
+          },
+          "validation": [],
+          "acceptance": [],
+          "run_log_sha256": "a1eceec70a9f1c91ed52ee6a0fe27bcf0431322a5da2138e88726713dee13187",
+          "seconds": 14.422
+        },
+        "balanced": {
+          "status": "invalid_reproduction",
+          "reason": "第 6 行 TypeError，没有命中行为断言或预期异常检查",
+          "result_sha256": "85b6be6508b3502a0049608b1cd891fddfe3fe83df0c3a7b6462c05829451dce",
+          "tokens": 0,
+          "calls": 0,
+          "estimate_cny": 0,
+          "unknown": 0,
+          "errors": [],
+          "roles": {},
+          "usage": {
+            "input": 0,
+            "output": 0
+          },
+          "validation": [],
+          "acceptance": [],
+          "run_log_sha256": "24303c15056646338571e97541f254c714db677369571f473b85ecdfe5a940ee",
+          "seconds": 14.938
+        },
+        "claude": {
+          "status": "success",
+          "is_error": false,
+          "denials": 0,
+          "tokens": 31340,
+          "usage": {
+            "input_tokens": 6914,
+            "output_tokens": 1770,
+            "cache_read_input_tokens": 22656,
+            "cache_creation_input_tokens": 0
+          },
+          "turns": 6,
+          "cli_usd": 0.090148,
+          "input_sha256": "427cb4e4d490d5e5f8c015357e2daa98e053fce2b424f259e9504a115a34093c",
+          "result_sha256": "5b93b976452c73666d00060452dc182e50e236ad83580060c23d583e168d970b",
+          "mcp_runs": 1,
+          "scope_rejected": false,
+          "changed_files": 1,
+          "patch_sha256": "3353af6b2d0b90f3a4dc23fffd60145d5015bf484450e7b38350170d9fea89e4",
+          "source_tree": "d0066ebad37a3358327364f3344d9b2e66b49e26",
+          "checks": {
+            "public": {
+              "exit": 0,
+              "counts": {
+                "cases": 6,
+                "collected": 6,
+                "passed": 6,
+                "failed": 0
+              },
+              "record_sha256": "07ad9cb71253b6f52f1cfa5cfefe05dddee4d18b0ab8ba3737f8b9d963684c64",
+              "snapshot": "da2b073db4d7cca86aac7a27fbfe99e45277992b2b18e15b906eaa3ec96ac7ca"
+            },
+            "provided": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "abdc7ed0e01147d902cddf58f6ad5878741857096621818d9748c9b6869346cf",
+              "snapshot": "da2b073db4d7cca86aac7a27fbfe99e45277992b2b18e15b906eaa3ec96ac7ca"
+            },
+            "accept": {
+              "exit": 0,
+              "counts": {
+                "cases": 1,
+                "collected": 1,
+                "passed": 1,
+                "failed": 0
+              },
+              "record_sha256": "b399c97f0ca05b16635a80c5300945310a78ef11b8137c9954252a161a745021",
+              "snapshot": "da2b073db4d7cca86aac7a27fbfe99e45277992b2b18e15b906eaa3ec96ac7ca"
+            }
+          },
+          "run_log_sha256": "aa587e74e06c17fe7ea2df9e451c10ec7874972390386ec11cb74b9a733a448c",
+          "seconds": 36.125
+        }
+      }
+    }
+  ]
+}
