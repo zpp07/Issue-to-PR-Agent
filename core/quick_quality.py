@@ -45,7 +45,7 @@ class Meter:
         metrics = {}
         if args.adaptive:
             kwargs["messages"] = compact(kwargs["messages"], metrics, economy=(
-                self.summary.get("mode") == "economy" and self.summary.get("active_role") == "Coder"))
+                self.summary.get("mode") == "economy" and self.summary.get("active_role") != "Reviewer"))
         remaining = args.token_limit - stats["tokens"]
         if self.stopped or stats["calls"] >= args.max_calls or remaining <= 0 or stats["estimated_rmb"] >= args.budget:
             self.stopped = True
@@ -133,6 +133,38 @@ class InvalidReproduction(RuntimeError):
     pass
 
 
+_COMPARISONS = {ast.Eq: "__eq__", ast.NotEq: "__ne__", ast.Lt: "__lt__", ast.LtE: "__le__",
+                ast.Gt: "__gt__", ast.GtE: "__ge__", ast.In: "__contains__", ast.NotIn: "__contains__"}
+
+
+def _matches_operation(node, name, line):
+    if not getattr(node, "lineno", 0) <= line <= (getattr(node, "end_lineno", None) or 0):
+        return False
+    if isinstance(node, ast.Call):
+        return (isinstance(node.func, ast.Name) and node.func.id == name
+                or isinstance(node.func, ast.Attribute) and node.func.attr == name)
+    # Only accept a single, unambiguous operator and a matching repository frame.
+    if isinstance(node, ast.Compare) and len(node.ops) == 1:
+        return (_COMPARISONS.get(type(node.ops[0])) == name
+                and any(isinstance(ref, ast.Name) for ref in ast.walk(node)))
+    return isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load) and name == "__getitem__"
+
+
+def _wrong_exception(scope, name, error, line, issue):
+    if len(scope.items) != 1 or len(scope.body) != 1 or not isinstance(scope.body[0], ast.Expr):
+        return False
+    ctx = scope.items[0].context_expr
+    if not (isinstance(ctx, ast.Call) and isinstance(ctx.func, ast.Attribute)
+            and isinstance(ctx.func.value, ast.Name) and ctx.func.value.id == "pytest"
+            and ctx.func.attr == "raises" and len(ctx.args) == 1):
+        return False
+    expected = ctx.args[0]
+    kind = expected.id if isinstance(expected, ast.Name) else getattr(expected, "attr", None)
+    return bool(kind and kind not in (error, "Exception", "BaseException")
+                and re.search(rf"\b{re.escape(kind)}\b", issue)
+                and _matches_operation(scope.body[0].value, name, line))
+
+
 def reported_exception(tree, failure, issue):
     """Accept a documented crash only at a call whose result the test checks."""
     error, name = failure.get("error"), failure.get("callee")
@@ -153,6 +185,8 @@ def reported_exception(tree, failure, issue):
                           and s.lineno < line <= s.end_lineno), None)
             if scope is None:
                 break
+            if _wrong_exception(scope, name, error, line, issue):
+                return True
             statements = scope.body
         for index, stmt in enumerate(statements):
             if not stmt.lineno <= line <= stmt.end_lineno:
@@ -167,10 +201,7 @@ def reported_exception(tree, failure, issue):
                 expression = stmt.value
             else:
                 continue
-            return any(isinstance(call, ast.Call) and call.lineno <= line <= call.end_lineno
-                       and (isinstance(call.func, ast.Name) and call.func.id == name
-                            or isinstance(call.func, ast.Attribute) and call.func.attr == name)
-                       for call in ast.walk(expression))
+            return any(_matches_operation(node, name, line) for node in ast.walk(expression))
     return False
 
 
@@ -208,6 +239,7 @@ class Quality:
         self.min_executed = 0
         self.revision_evidence = ""
         self.tool_runs = set()
+        self.small_review = False
         summary["rounds"] = []
 
     def progress(self, label):
@@ -267,6 +299,8 @@ class Quality:
         left = max(0, client.args.max_calls - client.stats["calls"])
         # With few calls available, finish the present review before saving for a revision.
         steps = min(left, max(3, left - budget["revision"]))
+        if self.small_review:
+            steps = min(steps, 4)
         budget["review_remaining"] = left
         budget["review_limit"] = min(8, steps)
         return steps
@@ -288,6 +322,13 @@ class Quality:
             reasons.append("涉及并发或敏感操作")
         if len(self.summary["rounds"]) > 1:
             reasons.append("已修订")
+        # Retain a full verdict and one correction slot for small multi-case
+        # fixes. Larger, sensitive and revised candidates keep the full window.
+        self.small_review = (self.summary.get("mode") in ("economy", "balanced")
+                             and not self.node and self.repro is not None
+                             and len(patch.paths) == 1 and len(patch.diff) <= 2400
+                             and 2 <= len(self.summary.get("acceptance_cases", [])) <= 4
+                             and not {"涉及并发或敏感操作", "已修订", "缺少冻结复现"}.intersection(reasons))
         self.summary["review_route"] = "完整只读审查 · " + "、".join(reasons) if reasons else "单步证据审查"
         return not reasons
 

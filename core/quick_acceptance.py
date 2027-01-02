@@ -130,12 +130,17 @@ def check_coverage(record, review):
     """Check grounding and completeness, not semantic truth."""
     rows = review.get("coverage", [])
     needed = set(range(1, len(record["cases"])+1))
-    for row in rows:
+    for index, row in enumerate(rows, 1):
+        number = row["id"]
+        if number not in needed:
+            return f"coverage 第 {index} 项 id 重复或超出 1–{len(record['cases'])}，每个编号只提交一次"
+        if row["location"] not in record["anchors"]:
+            return f"编号 {number} 的 location 不在候选锚点中，请逐字引用单个 文件:行号"
+        if not row["reason"].strip():
+            return f"编号 {number} 缺少 reason，请说明分派路径、预期和实际行为"
         if row["test_line"] != 0 and str(row["test_line"]) not in record["frozen"]:
-            return "引用的冻结复现行不存在，无直接证据应填 0"
-        if row["id"] not in needed or row["location"] not in record["anchors"] or not row["reason"].strip():
-            return "逐项核验的编号重复、行号不属于候选证据或缺少行为解释"
-        needed.remove(row["id"])
+            return f"编号 {number} 的 test_line 引用的冻结复现行不存在，无直接证据应填 0"
+        needed.remove(number)
     if needed:
         return "缺少题面输入的逐项核验：" + ", ".join(str(i) for i in sorted(needed))
     record["coverage"] = rows

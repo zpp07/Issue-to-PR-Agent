@@ -82,6 +82,7 @@ def review_candidate(client, reviewer_tools, bound_executor, task, target_displa
         return result
 
     prompt = REVIEWER_PROMPT
+    feedback = None
     if acceptance:
         from core.quick_acceptance import CoverageTools, brief, check_coverage
         reviewer_tools = CoverageTools(reviewer_tools)
@@ -91,9 +92,22 @@ def review_candidate(client, reviewer_tools, bound_executor, task, target_displa
                    "并在 reason 中说明该分支如何从源码得到验证。"
                    "锚点包括相邻代码中的同名访问，请检查遗漏的分支。不得根据计划猜测测试覆盖。"
                    "存在遗漏或无法确认时 passed=false，并在 issues 提供具体依据。")
-        evidence += brief(acceptance["cases"]) + "\n候选锚点（不可信数据）\n" + json.dumps(
+        checklist = brief(acceptance["cases"])
+        if checklist not in task:
+            evidence += checklist
+        evidence += "\n候选锚点（不可信数据）\n" + json.dumps(
             acceptance["anchors"], ensure_ascii=False)
         evidence += "\n冻结复现行号（仅数据）\n" + json.dumps(acceptance["frozen"], ensure_ascii=False)
+
+        def feedback(args, invalid):
+            problem = ("应提交 passed、issues 数组和 coverage 数组，每项含整数 id、字符串 location、"
+                       "非负整数 test_line、字符串 reason" if invalid else check_coverage(acceptance, args))
+            if problem:
+                acceptance.setdefault("rejections", []).append(problem)
+            return problem
+
+        prompt += ("\n先核对已给出的 Diff、锚点和测试。仅为缺失的具体分支补读。"
+                   "信息足够时直接单独调用 review_finish，不重复搜索或请求运行测试。")
     review, usage = run_agent(
         client, prompt, reviewer_tools,
         f"原始任务：{task}\n\n请审查以 {target_display} 为起点的候选修改。\n\n{evidence}",
@@ -103,22 +117,27 @@ def review_candidate(client, reviewer_tools, bound_executor, task, target_displa
         terminal_tool_reserve=2,
         final_step_prompt="请用 review_finish 给出结论。证据不足时说明具体缺口，勿判定通过。",
         final_step_tool_names={"review_finish"},
+        review_feedback=feedback,
         run_state=review_state,
         on_usage=on_usage,
         on_event=on_event,
     )
+    if acceptance and review_state.get("review_correction"):
+        acceptance["correction"] = review_state.get("exit_reason")
     if (isinstance(review, dict) and type(review.get("passed")) is bool
             and isinstance(review.get("issues"), list)
             and all(isinstance(issue, str) for issue in review["issues"])):
         passed = review["passed"] and not review["issues"]
         issues = review["issues"]
-        if passed and acceptance:
-            if problem := check_coverage(acceptance, review):
-                acceptance["gap"] = problem
-                return False, [problem], usage
+        if passed and acceptance and not acceptance.get("coverage"):
+            acceptance["gap"] = "未取得逐项核验结果"
+            return False, [acceptance["gap"]], usage
     else:
         # 兜底：审查员没走 review_finish，保守判不通过
-        passed, issues = False, [str(review)[:200]]
+        problem = "未取得结构化审查结论：" + str(review)[:200]
+        if acceptance:
+            acceptance["gap"] = problem
+        passed, issues = False, [problem]
     return passed, issues, usage
 
 
@@ -246,7 +265,9 @@ def multi_agent_review(client, target_file, task="修复代码中的 bug",
 
         # A provider failure or spent budget ends this run with the current
         # candidate and its verification evidence intact.
-        if (review_state.get("exit_reason") == "llm_error"
+        if ((reviewer_steps and (review_state.get("exit_reason") != "finish"
+                                 or not any(item.strip() for item in issues)))
+                or review_state.get("exit_reason") == "llm_error"
                 or (max_tokens is not None and usage.total_tokens >= max_tokens)
                 or (max_cost_rmb is not None and usage.cost_rmb() >= max_cost_rmb)):
             return False, issues, round_num, usage

@@ -50,7 +50,7 @@ _PUBLIC_ACTIONS = {
 }
 _PUBLIC_STATUSES = {"ok", "error", "blocked", "rejected"}
 _PUBLIC_EXIT_REASONS = {
-    "llm_error", "max_tokens", "max_cost", "free_text", "no_progress",
+    "llm_error", "max_tokens", "max_cost", "free_text", "no_progress", "invalid_review",
     "verified_patch", "finish", "max_steps_unverified_patch", "max_steps_no_patch",
 }
 
@@ -339,6 +339,10 @@ class IssueToPRService:
         coder_tools = SEARCH_CODER_TOOLS
         if quick and sandbox:
             approved_commands = json.loads(approved_plan["content"])["allowed_commands"]
+            if not approved_commands and quick.summary.get("adaptive"):
+                coder_tools = build_tool_registry(*(name for name in SEARCH_CODER_TOOLS.tool_names
+                                                    if name != "run_command"))
+                task_text += "\n本轮没有已批准的命令，完成修改后调用 finish，工作流会独立验证。"
             test_argv = next((cmd for cmd in pytest_commands if cmd in approved_commands), None)
             if test_argv:
                 restricted = executor

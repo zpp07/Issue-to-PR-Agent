@@ -69,6 +69,10 @@ def acceptance_notes(data):
             continue
         if record.get("omitted"):
             rows.append(f"另有 {record['omitted']} 条线索未纳入逐项审查，需人工核验。")
+        if record.get("rejections"):
+            rows.append("审查证据首次被拒 · " + record["rejections"][0])
+            if record.get("correction"):
+                rows.append("原候选补交审查 · " + ("已核对逐项引用" if record.get("coverage") else "未通过"))
         if record.get("gap"):
             rows.append("逐项审查未通过 · " + record["gap"])
         for item in record.get("coverage", []):

@@ -134,6 +134,7 @@ def run_agent(
     allow_omitted_positive_review_issues: bool = False,
     validate_plan_finish: Callable[[dict], None] | None = None,
     edit_reserve=0,
+    review_feedback: Callable[[dict, bool], str] | None = None,
 ):
     """
     通用 agent 循环。
@@ -175,6 +176,10 @@ def run_agent(
     verified_revision = None
     intervention = None
     pending_direction = None
+    direction_tools = {"minimal_edit": {"replace_text", "write_file"},
+                       "targeted_read": {"read_file", "read_symbol"}}
+    correcting_review = False
+    tested_revision = None
 
     run_id = uuid.uuid4().hex[:8]
     log.info("run_agent 开始 run_id=%s model=%s max_steps=%s max_tokens=%s",
@@ -265,12 +270,19 @@ def run_agent(
             if borrowed:
                 visible_tools = [tool for tool in visible_tools if tool["function"]["name"]
                                  in {"replace_text", "write_file", "finish"}]
-            if intervention is None:
-                visible_tools = [
-                    schema for schema in visible_tools
-                    if schema.get("function", {}).get("name") != "progress_decision"
-                ]
-            if final_step_tool_names is not None and step >= terminal_start:
+            # Advertise only the next executable action. Recheck below for
+            # non-compliant providers and decisions made inside a tool batch.
+            directed = direction_tools.get(pending_direction)
+            if intervention is not None and "choice" not in intervention:
+                directed = {"progress_decision"}
+            if directed is not None:
+                visible_tools = [s for s in visible_tools if s["function"]["name"] in directed]
+            else:
+                hidden = {"progress_decision"}
+                if tested_revision == patch_revision:
+                    hidden.update(("run_tests", "run_command"))
+                visible_tools = [s for s in visible_tools if s["function"]["name"] not in hidden]
+            if final_step_tool_names is not None and (correcting_review or step >= terminal_start):
                 allowed_final = set(final_step_tool_names)
                 visible_tools = [
                     schema for schema in visible_tools
@@ -284,7 +296,7 @@ def run_agent(
             message, (pt, ct), request_id, provider_request_id = _llm_call(
                 client, messages, visible_tools, model,
                 verdict_tool="review_finish" if visible_tool_names == {"review_finish"}
-                and final_step_tool_names is not None and step >= terminal_start else None,
+                and final_step_tool_names is not None and (correcting_review or step >= terminal_start) else None,
             )
         except LLMCallError as exc:
             log.error("LLM 调用失败 run_id=%s retryable=%s: %s", run_id, exc.retryable, exc)
@@ -356,9 +368,24 @@ def run_agent(
                 args = {**args, "issues": []}
             invalid_args = schema is not None and not _valid_tool_value(args, schema)
             rejected_plan = False
+            problem = ""
+            can_correct = False
+            if review_feedback and name == "review_finish" and not rejected_as_unavailable:
+                if len(tool_calls) != 1:
+                    problem = "审查结论须单独提交"
+                elif isinstance(args, dict) and args.get("passed") is True and args.get("issues", []) == []:
+                    problem = review_feedback(args, invalid_args)
+                    can_correct = not correcting_review and step + 1 < max_steps
+                elif invalid_args:
+                    problem = "审查结论格式不合法，未获得可执行的修订意见"
             directed_read = pending_direction == "targeted_read" and name in ("read_file", "read_symbol")
             if rejected_as_unavailable:
+                rejected_by_intervention = bool(directed and name not in directed)
                 result = f"拒绝操作：工具 {name} 当前阶段未暴露"
+            elif problem:
+                result = f"拒绝操作：{problem}。"
+                if can_correct:
+                    result += "仅可重提一次完整 review_finish，证据不足请判定不通过。"
             elif invalid_args:
                 result = "拒绝操作：工具参数不符合已注册 schema"
                 rejected_plan = name == "plan_finish" and validate_plan_finish is not None
@@ -374,10 +401,7 @@ def run_agent(
                     except Exception as e:
                         result = f"工具执行出错：{e}"
             elif intervention is not None and name != "progress_decision":
-                allowed = {
-                    "minimal_edit": {"replace_text", "write_file"},
-                    "targeted_read": {"read_file", "read_symbol"},
-                }.get(pending_direction)
+                allowed = direction_tools.get(pending_direction)
                 if "choice" not in intervention:
                     result = "拒绝操作：请先调用 progress_decision 做结构化选择"
                     rejected_by_intervention = True
@@ -417,7 +441,7 @@ def run_agent(
                 rendered = structured_result.content
                 trace_record["result_chars"] = len(rendered)
                 trace_record["status"] = structured_result.status
-                if rejected_as_unavailable or rejected_plan:
+                if rejected_as_unavailable or rejected_plan or problem:
                     trace_record["status"] = "rejected"
                 trace_record.update(structured_result.metadata)
                 # File/search results may contain source code. Keep only their
@@ -463,6 +487,13 @@ def run_agent(
                 patch_revision += 1
                 verified_revision = None
                 update_patch_state()
+
+            # The quick runner already rejects a second test of the same tree.
+            # Stop offering both aliases until a confirmed mutation, while
+            # leaving the controller's independent final verification intact.
+            if (verified_stop and name == "run_tests"
+                    and type(structured_result.metadata.get("command_exit_code")) is int):
+                tested_revision = patch_revision
 
             # Only the registered quick runner can supply this evidence. Never parse
             # user/model text, skip a queued tool, or grant any workflow approval.
@@ -531,7 +562,7 @@ def run_agent(
 
             # 终态工具：finish / review_finish / plan_finish —— 立即返回结构化结果
             if (name in ("finish", "review_finish", "plan_finish")
-                    and not (rejected_as_unavailable or rejected_by_intervention or rejected_plan)
+                    and not (rejected_as_unavailable or rejected_by_intervention or rejected_plan or problem)
                     and (not invalid_args or name == "plan_finish")):
                 final = args.get("result") if name == "finish" else args
                 # finish 的 result 直接是字符串；若是 dict 也原样返回
@@ -549,6 +580,16 @@ def run_agent(
                 "tool_call_id": tool_call.id,
                 "content": content,
             })
+            if problem:
+                # Never accept a second verdict from the same model response.
+                if not can_correct:
+                    set_exit("invalid_review")
+                    return {"result": problem}, usage
+                correcting_review = True
+                run_state["review_correction"] = problem
+            elif correcting_review:
+                set_exit("invalid_review")
+                return {"result": "审查补交未返回有效结论"}, usage
 
     log.warning("达到最大步数 run_id=%s max_steps=%s", run_id, max_steps)
     set_exit("max_steps_unverified_patch" if successful_mutation else "max_steps_no_patch")

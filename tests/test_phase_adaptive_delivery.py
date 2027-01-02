@@ -60,8 +60,9 @@ def test_incomplete_verdict_is_not_accepted(kind):
     assert not check_coverage(record, {"coverage": [a,b]})
 
 
-@pytest.mark.parametrize("covered", [True, False])
-def test_full_product_checks_input_evidence_even_after_green_tests(tmp_path, monkeypatch, covered):
+@pytest.mark.parametrize("mode", ["direct", "repaired", "invalid"])
+def test_full_product_checks_input_evidence_even_after_green_tests(tmp_path, monkeypatch, mode):
+    covered = mode != "invalid"
     monkeypatch.setattr(cli, "clone_public_repository", checkout)
     monkeypatch.setattr(cli.GitHubAPI, "get_issue", lambda self, repo, n: dict(
         repository=repo, number=n, title="fix", body="- [ ] x is even\n- [ ] x > 0", html_url=URL, state="open"))
@@ -74,6 +75,7 @@ def test_full_product_checks_input_evidence_even_after_green_tests(tmp_path, mon
                              steps=["repair"], risks=[], allowed_commands=[]),
                     response("replace_text", path="buggy.py", old="x = 1", new="x = 2"),
                     response("finish", result="done"),
+                    response("review_finish", passed=True, issues=[], coverage=coverage if mode == "direct" else []),
                     response("review_finish", passed=True, issues=[], coverage=coverage if covered else [])])
     calls = []
 
@@ -86,13 +88,17 @@ def test_full_product_checks_input_evidence_even_after_green_tests(tmp_path, mon
                    "--auto", "--max-calls", "20", "--python", f"3.{sys.version_info.minor}"])
     path, = tmp_path.glob("*/result.json")
     row = result(path.parent)
-    assert len(calls) == 4
+    assert len(calls) == (4 if mode == "direct" else 5)
     assert row["planner_limits"] == [7]
     assert row["step_allocations"][0]["review"] == 4
     assert row["review_route"].startswith("完整")
     assert "buggy.py:1" in calls[-1]["messages"][1]["content"]
     audit = row["acceptance_reviews"][0]
     assert audit["tree"] == row["rounds"][0]["tree"]
+    if mode != "direct":
+        assert [t["function"]["name"] for t in calls[-1]["tools"]] == ["review_finish"]
+        assert "缺少" in audit["rejections"][0]
+        assert audit["correction"] == ("finish" if covered else "invalid_review")
     assert (rc == 0) == (row["status"] == "awaiting_diff_approval") == covered
     assert (path.parent/"candidate.patch").exists() == covered
     if covered:
@@ -124,6 +130,7 @@ def test_only_a_confirmed_targeted_read_unlocks_an_edit(read_ok):
     run_agent(NS(chat=NS(completions=NS(create=send))), "system", tools, "task",
               max_steps=10, edit_reserve=2, no_progress_after=5, execute_tool=execute, trace=trace)
     assert len(calls) == (9 if read_ok else 8)
+    assert calls[5:7] == [["progress_decision"], ["read_file"]]
     assert ("replace_text" in actions) == read_ok
     if read_ok:
         assert set(calls[-1]) == {"replace_text", "finish"}
